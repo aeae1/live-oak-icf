@@ -1,0 +1,132 @@
+#include <bits/stdc++.h>
+using namespace std;
+extern "C" size_t WebPEncodeRGB(const uint8_t*, int, int, int, float,uint8_t**);
+struct V{
+ float x,y,z;
+ V operator+(V s) const{return {x+s.x,y+s.y,z+s.z};}
+ V operator-(V s) const{return {x-s.x,y-s.y,z-s.z};}
+ V operator*(float a) const{return {x*a,y*a,z*a};}
+ V operator*(V a) const{return {x*a.x,y*a.y,z*a.z};}
+};
+float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+V cross(V a,V b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+V norm(V a){return a*(1.f/sqrtf(1e-14f+dot(a,a)));}
+float sat(float t){return clamp(t,0.f,1.f);}
+V mix(V a,V b,float t){return a+(b-a)*t;}
+struct Tri{V a,b,c,col;float type;};
+struct Face{V n,col;int mat;};
+struct Camera{
+ V eye,f,r,u;
+ float w,h,zoom;
+ bool sun;
+ Camera(V e,V a,int width,int height,float zz,bool shadow=false):eye(e),w(width*.5f),h(height*.5f),zoom(zz),sun(shadow){f=norm(a-e);r=norm(cross(f,{0,1,0}));u=norm(cross(f,r));}
+ V project(V p)const{
+  p=p-eye;float z=dot(p,f),scale=sun?zoom:zoom/z;
+  return {w+dot(p,r)*scale,h+dot(p,u)*scale,sun?-z:1.f/z};
+ }
+ V world(int x,int y,float z){return eye+(f+r*((x-w)/zoom)+u*((y-h)/zoom))*z;}
+};
+const int W=1680,H=1008,S=2670;
+struct Pix{float iz=-1e5;int id=-1;};
+vector<Pix> pix(W*H),gl(W*H),sm(S*S);
+vector<Face> faces;
+void draw(const Camera& cam,const Tri& t,int id,Pix* buf){
+ int w=2*cam.w,h=2*cam.h;
+ V a=cam.project(t.a),b=cam.project(t.b),c=cam.project(t.c);
+ if(!cam.sun&&min({a.z,b.z,c.z})<0)return;
+ int x0=max(0,int(ceilf(min({a.x,b.x,c.x})))),x1=min(w-1,int(floorf(max({a.x,b.x,c.x}))));
+ int y0=max(0,int(ceilf(min({a.y,b.y,c.y})))),y1=min(h-1,int(floorf(max({a.y,b.y,c.y}))));
+ if(x0>x1||y0>y1)return;
+ V p=b-a,q=c-a;
+ float det=p.x*q.y-p.y*q.x;if(abs(det)<1e-7f)return;
+ float du=q.y/det,dv=-p.y/det;
+ for(int y=y0;y<=y1;y++){
+  float v0=(y-a.y)*p.x/det,u0=-(y-a.y)*q.x/det;
+  for(int x=x0;x<=x1;x++){
+   float u=u0+(x-a.x)*du,v=v0+(x-a.x)*dv;
+   if(u>=-.000002&&v>=-.000002&&u+v<=1.000002){
+    float iz=a.z+p.z*u+q.z*v; Pix& k=buf[y*w+x];if(iz>k.iz)k={iz,id};
+   }
+  }
+ }
+}
+unsigned hash32(unsigned a){a^=a>>16;a*=0x7feb352d;a^=a>>15;a*=0x846ca68b;a^=a>>16;return a;}
+float rand1(int i){return hash32(i)*(1.f/4294967296.f);}
+int main(int argc,char**argv){
+ string mode=argv[2];
+ V eye={67,35,-111}, center={22,10.5,-25};
+ float span=81;
+ if(mode=="high"){eye={57,78,-81};center={22,11,-21};span=71;}
+ if(mode=="cut"){eye={29,77,-95};center={21,11.5,-22};span=99;}
+ Camera cam(eye,center,W,H,W*sqrtf(dot(eye-center,eye-center))/span);
+ V light=norm({.78f,.99f,-.65f}); Camera sun(center+light*170,center,S,S,S/99.f,true);
+ Tri t;
+ while(fread(&t,sizeof(Tri),1,stdin)==1){
+  int id=faces.size();V n=norm(cross(t.b-t.a,t.c-t.a));if(dot(n,eye-t.a)<0)n=n*-1;
+  faces.push_back({n,t.col,int(t.type)});
+  draw(cam,t,id,t.type==1?gl.data():pix.data());
+  if(t.type!=1)draw(sun,t,id,sm.data());
+ }
+ vector<unsigned char> rgb(W*H*3/4);
+ auto shade=[&](int x,int y)->V{
+  int i=x+W*y;Pix px=pix[i];
+  V color=mix({.83,.89,.90},{.995,.978,.933},sat(float(y)/H*3));
+  float z=10000;
+  if(px.id>=0){
+   z=1.f/px.iz; Face face=faces[px.id];V n=face.n,P=cam.world(x,y,z),c=face.col;
+   float diff=max(0.f,dot(light,n)),lightlevel=0;
+   if(diff>.001f){
+    V proj=sun.project(P+n*.067f);int sx=round(proj.x),sy=round(proj.y);
+    if(sx>1&&sx<S-2&&sy>1&&sy<S-2){
+     for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)lightlevel+=sm[(sy+dy)*S+sx+dx].iz<=proj.z+.046f;
+     lightlevel/=9.f;
+    }else lightlevel=1;
+   }
+   float edge=0,ao=0;
+   if(x>=32&&y>=32&&x<W-32&&y<H-32){
+    for(int offset:{1,-1,W,-W}){
+     auto adj=pix[i+offset];if(adj.id<0)edge=max(edge,.86f);
+     else if(px.id!=adj.id){
+      float delta=abs(z-1/adj.iz);edge=max(edge,delta>.35f?.73f:dot(n,faces[adj.id].n)<.8f?.42f:0.f);
+     }
+    }
+    for(int offset:{4,-4,4*W,-4*W,11+9*W,11-9*W,-11+9*W,-11-9*W,31,-31,31*W,-31*W}){
+     auto adj=pix[i+offset];if(adj.id<0)continue;
+     float delta=z-1/adj.iz;
+     if(delta>.04f&&delta<4.f){
+      V Q=cam.world((i+offset)%W,(i+offset)/W,1/adj.iz);V dir=Q-P;
+      ao+=max(0.f,dot(n,norm(dir))-.07f)/(1.f+.35f*dot(dir,dir));
+     }
+    }
+   }
+   if(face.mat==4){
+    float grain=abs(n.y)>.7f?P.z:(abs(n.x)>.6f?P.z:P.x);
+    c=c*(.96f+.11f*rand1(floor(grain*3))+rand1(floor(grain*20))*.06f);
+   }
+   float amb=.36f+.24f*n.y;
+   V linear=c*(V{.95,1.01,1.08}*amb+V{1.05,1,.87}*(1.18f*lightlevel*diff));
+   if(face.mat==3)linear={1,.88,.6};
+   linear=linear*max(.28f,1.f-.139f*ao);
+   color={sqrtf(linear.x),sqrtf(linear.y),sqrtf(linear.z)};
+   float gray=dot(color,{.30,.55,.15});
+   color=mix(color,{gray,gray,gray},.205f);
+   color=mix(color,{.95,.95,.91},.052f+.36f*sat((z-92)/55));
+   if(P.y<-.5f){edge*=.13f;color=mix(color,{.94,.935,.87},.42f);}
+   color=mix(color,{.105,.137,.153},edge*.74f);
+  }
+  if(gl[i].id>=0&&gl[i].iz>px.iz){
+   V P=cam.world(x,y,1/gl[i].iz),n=faces[gl[i].id].n;
+   float fade=.24f+.28f*sat((P.y-12)/13.f)+.27f*(1-abs(dot(cam.f,n)));
+   color=mix(color,mix({.42,.575,.625},{.78,.87,.905},sat(P.y/25.f)),fade);
+  }
+  float grain=(rand1(i)-.5f)*.039f;
+  return color+V{grain,grain,grain};
+ };
+ for(int y=0;y<H;y+=2)for(int x=0;x<W;x+=2){
+  V c=(shade(x,y)+shade(x+1,y)+shade(x,y+1)+shade(x+1,y+1))*.25f;
+  int i=((y/2)*(W/2)+x/2)*3;
+  rgb[i]=255*sat(c.x);rgb[i+1]=255*sat(c.y);rgb[i+2]=255*sat(c.z);
+ }
+ uint8_t* out;size_t size=WebPEncodeRGB(rgb.data(),W/2,H/2,W/2*3,82,&out);
+ FILE* f=fopen(argv[1],"wb");fwrite(out,1,size,f);fclose(f);
+}

@@ -90,6 +90,7 @@ function traceScene(T,source,camera,owned) {
   source.updateMatrixWorld(true);
   const dst=new T.Scene(), materials=new Map(), textures=new Map();
   dst.background=source.background?.isColor?source.background.clone():source.background;
+  dst.backgroundIntensity=source.backgroundIntensity??1;
   let sun=null;
   function traceMaterial(m){
     if(materials.has(m))return materials.get(m);
@@ -156,10 +157,43 @@ function traceScene(T,source,camera,owned) {
   return dst;
 }
 
+// The integrator already reads its equirectangular background for primary rays
+// and transmission. Include reflections off clear panes in that same path until
+// the first opaque surface. Keep the separate daylight environment for lighting.
+function preparePanorama(material){
+  const panorama={value:false}, exposure={value:0};
+  material.uniforms.viewPanorama=panorama;
+  material.uniforms.viewExposure=exposure;
+  // An sRGB panorama is display-referred in THREE's preview. Undo the display
+  // pass's ACES fit here so a clear view retains the original sky exposure.
+  const decode=`
+    uniform bool viewPanorama;
+    uniform float viewExposure;
+    vec3 panoramaRadiance(vec3 rgb){
+      if(!viewPanorama || viewExposure <= 0.)return rgb;
+      const mat3 inputMat=mat3(.59719,.076,.0284, .35458,.90834,.13383, .04823,.01566,.83777);
+      const mat3 outputMat=mat3(1.60475,-.10208,-.00327, -.53108,1.10813,-.07276, -.07367,-.00605,1.07602);
+      vec3 color=clamp(inverse(outputMat)*rgb,0.,1.);
+      vec3 a=1.-.983729*color;
+      vec3 b=.0245786-.432951*color;
+      vec3 v=(sqrt(b*b+4.*a*(.000090537+.238081*color))-b)/(2.*a);
+      return max(vec3(0.),inverse(inputMat)*v*(.6/viewExposure));
+    }
+  `;
+  material.fragmentShader=material.fragmentShader
+    .replace('vec3 sampleBackground(',decode+'vec3 sampleBackground(')
+    .replace('return backgroundIntensity * sampleEquirectColor( backgroundMap, sampleDir );',
+             'return panoramaRadiance(backgroundIntensity * sampleEquirectColor( backgroundMap, sampleDir ));')
+    .replace('state.transmissiveRay = false;',
+             'if (!viewPanorama || surf.transmission < .95) state.transmissiveRay = false;');
+  return (on,ev)=>{panorama.value=on;exposure.value=ev};
+}
+
 export function createTracer(T,renderer){
   if(!renderer.capabilities.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float'))throw new Error('Path tracing requires WebGL2 floating-point targets.');
   const compact=globalThis.matchMedia?.('(pointer: coarse)')?.matches||/Android|iPhone|iPad/i.test(globalThis.navigator?.userAgent||'');
   const pt=new WebGLPathTracer(renderer);
+  const configureSky=preparePanorama(pt._pathTracer.material);
   pt.bounces=compact?3:4;
   pt.transmissiveBounces=5;
   pt.filterGlossyFactor=.32;
@@ -186,6 +220,7 @@ export function createTracer(T,renderer){
   function setScene(scene,camera) {
     source=scene;cam=camera;clearOwned();sizing();
     const world=traceScene(T,source,cam,owned);
+    configureSky(!!world.background?.isTexture,renderer.toneMapping===T.ACESFilmicToneMapping?renderer.toneMappingExposure:0);
     u.paperMode.value=!!world.background?.isColor;
     if(u.paperMode.value)u.paper.value.copy(world.background);
     pt.setScene(world,camera);

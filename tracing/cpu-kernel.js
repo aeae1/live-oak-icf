@@ -119,11 +119,37 @@ function grain(kind,x,y,z,nx,ny) {
   return (.78+.21*seed+.025*Math.sin(114*u+39*v))*(fract(a)<.031||fract(b)<.013?.74:1);
 }
 
+// A photographed background has already been exposed. Invert the display
+// curve on its sRGB samples so it retains that exposure through cpu.js show().
+const skyRadiance=Float32Array.from({length:256},(_,i)=>{
+  const s=i/255,L=s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4);
+  const a=2.51-2.43*L,b=.03-.59*L;
+  return (Math.sqrt(b*b+4*a*.14*L)-b)/(2*a);
+});
+function panorama(sky,x,y,z,out){
+  const {width:w,height:h,pixels}=sky;
+  // THREE's equirectangular UVs, sampled at texel centers. Wrap longitude,
+  // clamp latitude at the poles and account for canvas rows starting on top.
+  const u=(Math.atan2(z,x)/(2*Math.PI)+.5)*w-.5;
+  const lat=Math.acos(Math.max(-1,Math.min(1,y)))/Math.PI;
+  const v=Math.max(0,Math.min(h-1,(sky.flipY===false?1-lat:lat)*h-.5));
+  const i=Math.floor(u),j=Math.floor(v),sx=u-i,sy=v-j;
+  const left=(i+w)%w,right=(left+1)%w;
+  const row=j*w,next=Math.min(j+1,h-1)*w;
+  const a=4*(row+left),b=4*(row+right),c=4*(next+left),d=4*(next+right);
+  for(let k=0;k<3;k++){
+    const top=skyRadiance[pixels[a+k]]*(1-sx)+skyRadiance[pixels[b+k]]*sx;
+    const bottom=skyRadiance[pixels[c+k]]*(1-sx)+skyRadiance[pixels[d+k]]*sx;
+    out[k]=(top*(1-sy)+bottom*sy)*(sky.intensity??1);
+  }
+}
+
 export function traceTile(world,view,x0,y0,w,h,pass) {
   const F=world.faces,out=new Float32Array(w*h*3);
   const [ox,oy,oz]=view.origin,[fx,fy,fz]=view.forward,[ux,uy,uz]=view.up;
   const [rx,ry,rz]=view.right,[sx,sy,sz]=view.sun;
   const step=2*view.tan/view.height;
+  const sky=view.sky,color=new Float32Array(3);
   let state=1,at=0;
   function rnd(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state*2.3283064365386963e-10}
   for(let j=y0;j<y0+h;j++)for(let i=x0;i<x0+w;i++){
@@ -133,7 +159,11 @@ export function traceTile(world,view,x0,y0,w,h,pass) {
     const m=1/Math.sqrt(1+X*X+Y*Y);
     const dx=(fx+rx*X+ux*Y)*m,dy=(fy+ry*X+uy*Y)*m,dz=(fz+rz*X+uz*Y)*m;
     let face=intersect(world,ox,oy,oz,dx,dy,dz,false,false);
-    if(face<0){out[at++]=1.78;out[at++]=1.82;out[at++]=1.74;continue}
+    if(face<0){
+      if(sky){panorama(sky,dx,dy,dz,color);out[at++]=color[0];out[at++]=color[1];out[at++]=color[2]}
+      else{out[at++]=1.78;out[at++]=1.82;out[at++]=1.74}
+      continue;
+    }
     let tr=1,tg=1,tb=1,r=0,g=0,b=0;
     if(F[face+12]===1){
       const nx=F[face+13],ny=F[face+14],nz=F[face+15];
@@ -142,15 +172,24 @@ export function traceTile(world,view,x0,y0,w,h,pass) {
       const a=dx-2*dot*nx,c=dy-2*dot*ny,d=dz-2*dot*nz;
       const dist=world.distance-.001;
       const ref=intersect(world,ox+dx*dist,oy+dy*dist,oz+dz*dist,a,c,d,true,false);
-      if(ref<0){
-        const sky=c>0?1:.38;
-        r=fresnel*sky*.64;g=fresnel*sky*.8;b=fresnel*sky;
+      if(ref<0&&sky){
+        panorama(sky,a,c,d,color);
+        r=fresnel*color[0];g=fresnel*color[1];b=fresnel*color[2];
+      }else if(ref<0){
+        const light=c>0?1:.38;
+        r=fresnel*light*.64;g=fresnel*light*.8;b=fresnel*light;
       }else{
         r=fresnel*F[ref+9];g=fresnel*F[ref+10];b=fresnel*F[ref+11];
       }
       tr=(1-fresnel)*.83;tg=(1-fresnel)*.92;tb=(1-fresnel)*.94;
       face=intersect(world,ox,oy,oz,dx,dy,dz,true,false);
-      if(face<0){out[at++]=r+tr*.62;out[at++]=g+tg*.76;out[at++]=b+tb*.91;continue}
+      if(face<0){
+        if(sky)panorama(sky,dx,dy,dz,color);
+        out[at++]=r+tr*(sky?color[0]:.62);
+        out[at++]=g+tg*(sky?color[1]:.76);
+        out[at++]=b+tb*(sky?color[2]:.91);
+        continue;
+      }
     }
     const kind=F[face+12],dist=world.distance;
     if(kind===3){out[at++]=r+tr*5;out[at++]=g+tg*2.3;out[at++]=b+tb*.68;continue}

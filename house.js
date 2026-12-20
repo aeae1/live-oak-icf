@@ -1,7 +1,23 @@
 // All three views use these same coordinates, in feet. +z faces the street.
 export const levelY=11.5
 export const site={xmin:-42,xmax:38,front:20,back:-20,entryX:3,garage:{x1:38,x2:64,z1:-6,z2:30}}
-export function layout({beds=2,deck=14}={}){
+// From the yard the projecting room is on the right (low X). The walking
+// surface and guard path share the same dimensions in plan and 3D.
+export function terraceLayout(deck=14,wrap=8,projection=12){
+ const wingZ=-20-projection, turn=18+wrap, tip=wingZ-wrap, edge=-20-deck
+ const path=[[2,wingZ],[2,tip],[turn,tip],[turn,edge],[38,edge],[38,-25]]
+ const rails=path.slice(1).map((p,i)=>[...path[i],...p]).filter(([x,z,a,b])=>x!==a||z!==b)
+ rails.push([45,-25,45,-20],[45,-20,38,-20])
+ const posts=[[2.4,tip+.4],[14,tip+.4],[turn-.4,tip+.4],[37.6,edge+.4],[2.4,wingZ+.4],[17.6,wingZ+.4]]
+ // Both corners need support when one terrace extends beyond the other.
+ if(edge!==tip)posts.push([turn+(edge<tip?.4:-.4),edge+.4])
+ const deckArea=16*wrap+wrap*(projection+wrap)+(38-turn)*deck
+ const upperArea=1152+16*projection
+ return {turn,tip,edge,rails,posts,wrap,projection,wingZ,deckArea,terraceArea:deckArea+16*projection,upperArea,grossArea:3140+upperArea}
+}
+export function layout({beds=2,deck=14,wrap=8,projection=12,kitchenette='wall'}={}){
+ const outdoor=terraceLayout(deck,wrap,projection)
+ const {turn,tip,edge,wingZ}=outdoor
  const rooms=[],walls=[],furniture=[],slabs=[]
  let l=0
  const r=(id,name,x1,z1,x2,z2,x=(x1+x2)/2,z=(z1+z2)/2,desc='',type='room')=>rooms.push({id,name,x1,z1,x2,z2,x,z,l,desc,type})
@@ -11,7 +27,7 @@ export function layout({beds=2,deck=14}={}){
  function w(axis,p,a,b,op=[],t=.42,h=10.5,mat='plaster'){walls.push({l,axis,p,a,b,op,t,h,mat})}
  const H=(...args)=>w('x',...args),V=(...args)=>w('z',...args)
  const slab=(x1,z1,x2,z2,material='floor')=>slabs.push({x1,z1,x2,z2,material,l})
- slab(-42,-20,38,15);slab(-42,15,-3,20);slab(9,15,38,20);slab(38,-6,64,30,'garage');slab(-3,15,9,23,'stone');slab(2,-20-deck,38,-20,'terrace')
+ slab(-42,-20,38,15);slab(-42,15,-3,20);slab(9,15,38,20);slab(38,-6,64,30,'garage');slab(-3,15,9,23,'stone');slab(2,tip,turn,-20,'terrace');slab(turn,edge,38,-20,'terrace')
  r('primary','Primary suite',-42,-20,-20,-1,-30.2,-10.5,'A quiet corner with garden views, a private dressing room and an adjoining bath.')
  r('bath','Primary bath',-42,-1,-30,20,-36,9)
  r('closet','Dressing',-30,5,-20,20)
@@ -20,7 +36,7 @@ export function layout({beds=2,deck=14}={}){
  r('library','Open sitting',-20,3,-3,20,-11.5,11.5,'Open to the great room. This can become a library, music room or office later.')
  r('foyer','Entry',-3,3,9,15,2,12,'The glass entry sits five feet back between two stone returns.')
  r('dining','Dining',2,-20,17,-4,9.5,-12,'Sliding glass opens directly onto the lower terrace.')
- r('kitchen','Kitchen',17,-20,38,-3,26,-11.5,'A broad island faces the terrace. The sink run sits below the upstairs kitchenette.')
+ r('kitchen','Kitchen',17,-20,38,-3,26,-11.5,'A broad island faces the terrace. The main sink faces the living space, with a separate kitchenette upstairs.')
  r('stair','Stair',3.5,-4,12,9,7.8,2.5,'Internal stair between the entry and the upstairs lounge. The second stair is outdoors.')
  r('flex','Open flex',12,-3,24,20,18,10,'Kept open for now, with space for a future game table or work area.')
  r('pantry','Pantry',24,-3,30,4)
@@ -28,7 +44,8 @@ export function layout({beds=2,deck=14}={}){
  r('mud','Mudroom',24,4,38,11)
  r('utility','Laundry',24,11,38,20,31,15.5,'An inside wall shared with the mudroom leaves space to study accessible plumbing runs.')
  r('garage','3-car garage',38,-6,64,30,51,12,'Three individual doors face the side drive. Entry to the house is through the mudroom.','garage')
- r('terrace','Covered terrace',2,-20-deck,38,-20,20,-20-deck*.5,'The upper deck shelters a dining table and a lower seating area.','outdoor')
+ r('terrace','Covered patio',2,tip,turn,-20,12,(tip-20)/2,'The projecting dining room shades the outdoor lounge. The paving continues under the wraparound deck.','outdoor')
+ r('patioDining','Patio dining',turn,edge,38,-20,(turn+38)/2,-20-deck/2,'Outdoor dining sits beside the garden stair and opens to the kitchen.','outdoor')
  r('outside','Garden stair',38,-43,45,-20,41.5,-33,'A wide direct route from the lawn to the lounge deck.','outdoor')
  H(-19.5,-42,-20,[win(-38,-25,.75,9.35)],1,10.6,'ivory')
  H(-19.5,-20,2,[win(-15,-3,.6,12.25)],1,14,'ivory')
@@ -69,20 +86,35 @@ export function layout({beds=2,deck=14}={}){
  f('wardrobe',33,9.9,6.8,1.7,180);f('counter',32,17.7,9.5,2.3,180);f('wardrobe',35.8,13.6,4,2,-90)
  f('plant',21.9,17.4,2,2);f('plant',13.5,17.4,2,2)
  for(let i=0;i<3;i++)f('car',52,[0,12,24][i],6.8,16.6,90,i)
- f('dining',28.5,-20-deck/2,12.5,8,0,3);f('sofa',10.5,-23,9,3.2,180,3);f('coffee',10.5,-26.2,5,2.5)
- f('chair',5,-26.3,3,3,60,3);f('chair',16,-26.3,3,3,-60,3);f('plant',35.7,-22.2,2,2)
+ f('dining',(turn+38)/2,-20-deck/2,8.9,7.5,0,3)
+ const extra=projection+wrap-14
+ f('sofa',6.4,-27.4-extra*.4,9,3.3,90,3);f('sofa',12.95,-24.4-extra*.1,8.1,3.3,180,3)
+ f('coffee',12.1,-28.7-extra*.27,5.8,3.25);f('chair',20.55,tip+4.2,3.1,3.1,-62,3);f('plant',3.25,-22.3,2.1,2.1)
+ f('plant',37,-21.12,1.5,1.5)
  l=1
- slab(2,-20,38,-4);slab(2,-4,3.5,9);slab(12,-4,38,9);slab(2,9,38,12);slab(2,-20-deck,38,-20,'deck');slab(38,-25,45,-20,'deck')
- r('lounge','Upper lounge',2,-20,16,-4,9.6,-12.5,'Sliding doors lead to the deck. The upper windows bring light over the seating area.')
- r('bar','Kitchenette',16,-20,29,-4,22.5,-8,'A compact sink, refrigerator and coffee counter beside the lounge.')
+ slab(2,-20,38,-4);slab(2,-4,3.5,9);slab(12,-4,38,9);slab(2,9,38,12)
+ // The dining room projects toward the yard. Its footprint is separate from the deck.
+ slab(2,wingZ,18,-20)
+ slab(2,tip,18,wingZ,'deck');slab(18,tip,turn,-20,'deck');slab(turn,edge,38,-20,'deck')
+ slab(38,-25,45,-20,'deck')
+ r('lounge','Upper lounge',18,-20,29,-4,23.6,-11.7,'The lounge opens to the stairs and to the inside corner of the deck.')
+ const peninsula=kitchenette==='peninsula'
+ const barInfo=peninsula?'A breakfast bar turns out from the sink wall. Stools face the dining alcove.':kitchenette==='island'?'A freestanding island faces the sink wall, with stools on the lounge side.':'A single run of cabinets with a sink, refrigerator and open shelves keeps the floor open.'
+ r('bar','Kitchenette',2,-20,18,-4,11.4,kitchenette==='island'?-6.2:peninsula?-14.7:-14.1,barInfo)
+ r('corner','Corner dining',2,wingZ,18,-20,10,(wingZ-20)/2,'Eight seats under a linear pendant. Full-height glass and high transoms look across both arms of the deck.')
  r('upperbath','Bath',29,-12,38,-4,33.5,-8,'The full bath opens off the hall, with no need to enter a bedroom.')
  r('nook','View nook',29,-20,38,-12,33.3,-16,'Two chairs look over the yard.')
  r('landing','Stair',3.5,-4,12,9,7.75,2,'Enclosed by a low guard upstairs. The landing opens directly to the lounge.')
  r('guest','Bedroom 1',12,0,beds===2?25:38,12,beds===2?18.5:20,5.8,beds===2?'A front-facing guest room.':'The two smaller rooms become a shared bedroom and sitting area.')
  if(beds===2) r('guest2','Bedroom 2',25,0,38,12,31.5,5.8,'Switch to one bedroom to combine the two front rooms.')
- r('deck','Upper deck',2,-20-deck,38,-20,20,-20-deck*.5,'Cable rails, a cedar canopy and a stair down to the lawn.','outdoor')
+ r('deck','Lounge deck',turn,edge,38,-20,(turn+38)/2,-20-deck*.55,'The garden stair lands here. A continuous deck wraps around the dining room.','outdoor')
+ r('return','Deck return',2,tip,18,wingZ,10,(tip+wingZ)/2,'The deck runs past the table and along the yard-facing glass.','outdoor')
+ r('passage','Side deck',18,tip,turn,-20,(turn+18)/2,(tip-20)/2,'A clear walk connects the two outside seating areas.','outdoor')
  r('exttop','Garden stair',38,-43,45,-20,41.5,-33,'Open stair to the terrace below.','outdoor')
- H(-19.5,2,38,[win(4,18,0,11.3,'high'),win(20,36,0,11.3,'high')],1,13,'ivory')
+ H(-19.5,18,38,[win(18.45,36.9,0,12.55,'high')],1,13.25,'timber')
+ H(wingZ+.3,2,18,[win(2.7,17.45,0,13.37,'panorama')],.6,14.02,'timber')
+ V(17.7,wingZ+.6,-19.05,[win(wingZ+.64,-20.12,0,12.56,'panorama')],.6,13.24,'timber')
+ V(2.5,wingZ+.6,-19,[win(wingZ+1.4,-23,.15,11.5,'high')],1,13.2,'ivory')
  H(11.5,2,38,[win(5,10,3,8.4),win(15,22,2,8.4),win(28,35,2,8.4)],1,9.5,'ivory')
  V(2.5,-19,11,[],1,9.5,'ivory')
  V(37.5,-19,11,[win(-18,-14,.6,9.1),win(-10,-6,6.4,9),win(2.4,8.4,2,8.3)],1,9.5,'ivory')
@@ -90,16 +122,27 @@ export function layout({beds=2,deck=14}={}){
  V(12,-4,11,[],.42,9.6);H(-4,3.5,7.75,[],.3,3.5,'timber')
  H(0,12,37,beds===2?[door(13,16),door(26,29)]:[door(13,16)],.42,9.6)
  if(beds===2)V(25,0,11,[],.42,9.6)
- H(-12,29,37);V(29,-12,-4);H(-4,16,37,[door(30,33,-1)])
- f('rug',10,-12,12.2,9);f('sofa',10.4,-8.8,8,3,180);f('chair',5.5,-13,3,3,60,1);f('chair',14.8,-13,3,3,-55,2);f('coffee',10.2,-12.5,4,2.5);f('plant',4.3,-17.5,1.85,1.85)
- f('counter',21.1,-5.35,9.5,2.15,180);f('fridge',27.4,-5.5,2.5,2.45,180)
- f('dining',22.8,-13,7.7,5.5);f('chair',31,-14.5,2.8,2.9,165,1);f('chair',35.2,-14.5,2.8,2.9,-165,1)
+ H(-12,29,37);V(29,-12,-4);H(-4,29,37,[door(30,33,-1)])
+ f('rug',22.5,-11.4,11.7,9.6);f('sofa',22.5,-8,8.1,3.1,180)
+ f('chair',18.35,-13.25,3,3,60,1);f('chair',26.6,-13.25,3,3,-55,2);f('coffee',22.4,-11.5,4.5,2.5)
+ // Keep the sink wall clear of the end chairs as the bay becomes shallower.
+ const runStart=peninsula?-17.4:wingZ+10.6,runEnd=peninsula?-7.2:-11.585
+ f('counter',4.21,(runStart+runEnd)/2,runEnd-runStart,2.35,90)
+ f('fridge',peninsula?4.2:4.32,peninsula?-5.7:-10.09,2.64,peninsula?2.32:2.56,90)
+ if(kitchenette==='island')f('island',11.35,-11.4-(projection-8)*.5,6.4,4.5,90)
+ if(peninsula)f('island',9.135,-8.9,7.5,4.2)
+ f('dining',10,wingZ+6.3,11,7.6,0,4)
+ f('chair',31,-14.5,2.8,2.9,165,1);f('chair',35.2,-14.5,2.8,2.9,-165,1)
+ f('plant',35.7,-17.95,1.8,1.8)
  f('shower',34.9,-9.7,3.9,3.9);f('vanity',31.1,-10.8,3.4,1.9);f('toilet',35.45,-6.1,1.55,2.6,-90)
  f('bed',20.7,5.7,6.1,7,-90);f('nightstand',23.2,9.5,1.4,1.5);f('wardrobe',13.35,7.6,6,1.95,90)
  if(beds===2){f('bed',32.4,4,6,7,0);f('wardrobe',26.4,7.9,5.5,1.95,90);f('nightstand',36.17,1.5,1.4,1.7)}
  else { f('rug',31,6,9,8);f('chair',29,8,3,3,150,1);f('chair',33,8,3,3,-150);f('desk',31,2.6,6,4.2);f('plant',35.5,9.6,1.8,1.8)}
- for(let x of [6.3,10.4])f('lounger',x,-20-deck*.57,3,6.6,180,3)
- f('sofa',27,-20-deck*.55,7.5,3.1,90,3);f('coffee',30.4,-20-deck*.55,3.2,2,90);f('chair',34,-20-deck*.55,3,3,-90,3)
- f('plant',4,-22,1.55,1.55);f('plant',36,-21.7,1.55,1.55)
- return {rooms,walls,furniture,slabs}
+ // The two chaise longues leave a route from the stair along the lounge glass.
+ for(let x of [turn+2.4,turn+6.35])f('lounger',x,edge+4.1,2.9,6.35,180,3)
+ const [size,offset,angle]=wrap===6?[2.15,1.6,18]:wrap===7?[2.4,1.9,28]:[2.7,2.25,42]
+ f('chair',5.6,tip+offset,size,size,angle,3);f('coffee',8.75,tip+offset,2.3,1.75)
+ f('chair',11.9,tip+offset,size,size,-angle,3)
+ f('plant',2.9,tip+.95,1.25,1.25);f('plant',turn-1.25,tip+1.35,1.75,1.75)
+ return {rooms,walls,furniture,slabs,outdoor}
 }

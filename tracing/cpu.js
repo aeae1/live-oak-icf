@@ -24,12 +24,34 @@ export function geometryForCPU(scene){
  }
  return triangles
 }
+// Read this canvas once per version. Keep the source as RGBA8 so each worker
+// needs only four bytes per texel. The preview and tracer share the orientation.
+const panoramas=new WeakMap()
+function panorama(scene){
+ const map=scene.background,img=map?.image
+ if(!map?.isTexture||!img?.width||!img.height)return null
+ let entry=panoramas.get(map)
+ if(!entry||entry.version!==map.version){
+  try{
+   const width=Math.min(2048,img.width),height=Math.max(1,Math.round(img.height*width/img.width))
+   let ctx=width===img.width&&img.getContext?.('2d')
+   if(!ctx){
+    let copy=document.createElement('canvas')
+    copy.width=width;copy.height=height
+    ctx=copy.getContext('2d');ctx.drawImage(img,0,0,width,height)
+   }
+   entry={width,height,version:map.version,pixels:ctx.getImageData(0,0,width,height).data}
+   panoramas.set(map,entry)
+  }catch{return null}
+ }
+ return {...entry,flipY:map.flipY!==false,intensity:scene.backgroundIntensity??1}
+}
 export function cpuRender(scene,camera,sun,canvas,out,status,valid,failed){
  const phones=matchMedia('(pointer:coarse)').matches
  const workers=[],pool=Math.min(phones?2:4,Math.max(1,(navigator.hardwareConcurrency||3)-1))
  const budget=phones?420000:890000,k=Math.min(1,Math.sqrt(budget/(canvas.width*canvas.height)))
  const width=Math.round(k*canvas.width),height=Math.round(k*canvas.height)
- const view={origin:camera.position.toArray(),forward:camera.getWorldDirection(camera.position.clone()).toArray(),up:camera.up.clone().set(0,1,0).applyQuaternion(camera.quaternion).toArray(),right:camera.up.clone().set(1,0,0).applyQuaternion(camera.quaternion).toArray(),sun:sun.clone().normalize().toArray(),width,height,tan:Math.tan(camera.fov*Math.PI/360)}
+ const view={sky:panorama(scene),origin:camera.position.toArray(),forward:camera.getWorldDirection(camera.position.clone()).toArray(),up:camera.up.clone().set(0,1,0).applyQuaternion(camera.quaternion).toArray(),right:camera.up.clone().set(1,0,0).applyQuaternion(camera.quaternion).toArray(),sun:sun.clone().normalize().toArray(),width,height,tan:Math.tan(camera.fov*Math.PI/360)}
  const geo=geometryForCPU(scene),acc=new Float32Array(width*height*3)
  const ctx=out.getContext('2d');out.width=width;out.height=height;const buf=ctx.createImageData(width,height)
  let done=false,pass=0,i=0,completed=0,last=0,total=64
@@ -87,7 +109,7 @@ export function cpuRender(scene,camera,sun,canvas,out,status,valid,failed){
  }
  try{
   for(let i=0;i<pool;i++){
-   let worker=new Worker(new URL('./cpu-worker.js',import.meta.url),{type:'module'})
+   let worker=new Worker(new URL('./cpu-worker.js?v=2',import.meta.url),{type:'module'})
    workers.push(worker);worker.onmessage=e=>receive(e,worker);worker.onerror=abort
    const geometry=i===pool-1?geo:geo.slice()
    worker.postMessage({geometry,view},[geometry.buffer]);dispatch(worker)

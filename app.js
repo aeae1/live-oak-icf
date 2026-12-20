@@ -1,8 +1,12 @@
-import {layout} from './house.js'
-import {planView} from './plans.js'
-import {viewer} from './viewer.js?v=1.1'
+import {studies,studyFor,roofs,shades,kitchens,guards} from './studies.js?v=2'
+import {createGallery} from './gallery.js?v=2'
+import {layout} from './house.js?v=2'
+import {planView} from './plans.js?v=2'
+import {viewer} from './viewer.js?v=2'
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const icons={
+ heart:'M12 21 3.8 13C-2 7.4 5.6-.7 12 6c6.4-6.7 14 1.4 8.2 7Z',
+ ideas:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  cube:'M12 2 2.8 7v10l9.2 5 9.2-5V7L12 2Zm0 20V12L2.8 7M12 12l9.2-5M7.5 4.5l9.2 5',
  plan:'M3 3h18v18H3z M3 13h6M9 3v6M9 16v5M15 3v10h6',
  photo:'M3 4h18v16H3z M3 16l5-5 5 5 3-3 5 5 M15 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0 -3 0',
@@ -22,15 +26,17 @@ all('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let messageTimer
 function toast(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('toast').hidden=true,3200)}
-const defaults={beds:2,deck:14,finish:'warm',wood:'cedar',sun:141,quality:'auto',cpu:false,full:false,furn:true,labels:true,dims:true}
+const defaults={...studies[0].options,sky:true,trees:'clearing',beds:2,finish:'warm',wood:'cedar',sun:141,quality:'auto',cpu:false,full:false,furn:true,labels:true,dims:true}
 let opt={...defaults},data,mode='model',floor=-1,button='Yard',notes=[],model,placing=false,draft,down,touch=matchMedia('(pointer:coarse)').matches
-const key='live-oak-icf-v1',cams=['Yard','Front','Drive','Aerial','Deck','Lounge','Hearth'],cuts=['Dollhouse','Overhead','Reverse']
+const key='live-oak-icf-v1',cams=['Yard','Deck','Dining','Kitchenette','Lawn','Lounge','Front','Drive','Aerial','Hearth'],cuts=['Dollhouse','Overhead','Reverse']
+let baseDesign,previewId,browsing=false,modelTried=false
+const gallery=createGallery({start:openStudy,icon,toast,copy,select})
 const plan=planView($('drawing'),markers)
 function status(text,progress=false){if(opt.quality==='cinema')text='Cinema · '+text;if($('quality').textContent!==text)$('quality').textContent=text;$('status').classList.toggle('progress',progress)}
-function store(){try{localStorage.setItem(key,JSON.stringify({opt,notes}))}catch{toast('Storage unavailable. Copy your project JSON before closing.')}}
+function store(){try{localStorage.setItem(key,JSON.stringify({opt:baseDesign||opt,notes}))}catch{toast('Storage unavailable. Copy your project JSON before closing.')}}
 function current(){return mode==='model'?model:mode==='plan'?plan:null}
 function getView(){return {mode,floor,camera:current()?.snapshot()||null}}
-function snapshot(){return {project:'Live Oak House',version:1,options:{...opt},view:getView(),notes}}
+function snapshot(){return {project:'Live Oak House',version:1,study:studyFor(opt)?.id||null,options:{...opt},view:getView(),notes}}
 function validNumber(n,min,max){return Number.isFinite(n)&&n>=min&&n<=max}
 function validateView(p){
  if(!p||!['photo','model','plan'].includes(p.mode)||![-1,0,1].includes(p.floor)||p.mode==='plan'&&p.floor<0)throw Error('Invalid view or floor.')
@@ -43,17 +49,64 @@ function validateView(p){
 function validate(p){
  if(p?.version!==1||!p.options||!Array.isArray(p.notes))throw Error('Expected a version 1 project with options and notes.')
  let o={...defaults};for(let k of Object.keys(o))if(Object.hasOwn(p.options,k))o[k]=p.options[k]
+ if(![8,10,12].includes(o.projection)||!Number.isInteger(o.wrap)||!validNumber(o.wrap,6,10))throw Error('Use an 8, 10 or 12 ft dining wing and a 6 to 10 ft wrap.')
+ for(const [name,values] of Object.entries({roof:roofs,shade:shades,kitchenette:kitchens,rail:guards})){
+  if(typeof o[name]!=='string'||!Object.hasOwn(values,o[name]))throw Error('Check '+name+' in options.')
+ }
+ if(!['near','clearing','far'].includes(o.trees)||typeof o.sky!=='boolean')throw Error('Check the woodland settings.')
  if(![1,2].includes(o.beds)||!Number.isInteger(o.deck)||!validNumber(o.deck,12,20)||!validNumber(o.sun,0,360)||!['sand','warm','mist'].includes(o.finish)||!['cedar','walnut'].includes(o.wood)||!['auto','cinema','draft'].includes(o.quality)||!['cpu','full','furn','labels','dims'].every(k=>typeof o[k]==='boolean'))throw Error('Check options. Use 1 or 2 bedrooms and a deck depth from 12 to 20 feet.')
  if(p.notes.length>500)throw Error('Limit the project to 500 notes.')
  let n=p.notes.map(q=>{
   if(typeof q.text!=='string'||q.text.length>4000||typeof q.place!=='string'||q.place.length>120||![q.x,q.y,q.z].every(n=>validNumber(n,-1500,1500)))throw Error('Each note needs text, a place and valid coordinates.')
-  return {text:q.text,place:q.place,x:q.x,y:q.y,z:q.z,view:validateView(q.view)}
+  return {study:studies.some(s=>s.id===q.study)?q.study:null,text:q.text,place:q.place,x:q.x,y:q.y,z:q.z,view:validateView(q.view)}
  })
  return {options:o,notes:n,view:validateView(p.view)}
 }
+function syncLink(){
+ try{
+  const u=new URL(location.href)
+  u.searchParams.delete('idea')
+  let view=browsing?'Ideas':mode==='plan'?floor?'Plan':'Main':mode==='photo'?'Concept':floor===1?'Upstairs':floor===0?'Downstairs':button
+  u.searchParams.set('view',view)
+  if(!browsing&&previewId&&studyFor(opt)?.id===previewId)u.searchParams.set('idea',previewId)
+  history.replaceState(null,'',u)
+ }catch{}
+}
+function setBrowsing(on){
+ browsing=on
+ document.body.classList.toggle('browsing',on)
+ $('gallery').hidden=$('gfoot').hidden=!on
+ $('stage').hidden=on
+ select($('ideas'),on)
+}
+function browse(){
+ close();model?.setActive(false)
+ setBrowsing(true)
+ all('[data-mode]').forEach(b=>select(b,false))
+ gallery.open();syncLink()
+}
+function openStudy(study,angle='yard',camera){
+ if(!study)return
+ baseDesign??={...opt}
+ previewId=study.id
+ opt={...opt,...study.options,furn:true,full:false}
+ button=camera||(angle==='upper'?'Reverse':'Deck')
+ display('model',angle==='upper'?1:-1)
+}
+function endPreview(keep){
+ if(!keep)opt=baseDesign
+ baseDesign=null;previewId=null
+ $('preview').hidden=true
+}
+$('keepStudy').onclick=()=>{endPreview(true);store();syncLink();toast('Saved as your design on this device')}
+$('leaveStudy').onclick=()=>{endPreview(false);display();toast('Previous design restored')}
+$('ideas').onclick=$('backIdeas').onclick=browse
 function display(m=mode,l=floor,cam=null){
+ setBrowsing(false)
+ if(m==='model'&&!modelTried){modelTried=true;try{model=viewer($('scene'),markers,status)}catch(e){console.warn(e)}}
  if(m==='model'&&!model){m='plan';cam=null;toast('WebGL is unavailable in this browser. Floor plans and the concept are available.')}
  if(m==='plan'&&l<0)l=0
+ $('preview').hidden=!previewId||m==='photo'
  mode=m;floor=l;placing=false;draft=null;close()
  for(let [k,id] of [['model','scene'],['plan','drawing'],['photo','photo']])$(id).hidden=m!==k
  for(let k of ['zoom','bottom','level','options'])$(k).hidden=m==='photo'
@@ -65,20 +118,29 @@ function display(m=mode,l=floor,cam=null){
  const set=l===-1?cams:cuts
  button=cam?.preset||(set.includes(button)?button:set[0])
  $('cameras').innerHTML=m==='model'?set.map(s=>`<button data-cam="${s}">${s}</button>`).join(''):['labels','dims','furn'].map((s,i)=>`<button data-toggle="${s}">${['Room names','Dimensions','Furniture'][i]}</button>`).join('')
- all('[data-cam]').forEach(b=>b.onclick=()=>{button=b.dataset.cam;model.cameraAt(button);highlight()})
+ all('[data-cam]').forEach(b=>b.onclick=()=>{button=b.dataset.cam;model.cameraAt(button);highlight();syncLink();b.scrollIntoView({block:'nearest',inline:'nearest'})})
  all('[data-toggle]').forEach(b=>b.onclick=()=>{let k=b.dataset.toggle;opt[k]=!opt[k];if(k==='dims'&&opt.dims)opt.labels=true;update()})
  model?.setActive(false);update(true)
  if(m==='model'){model.setActive(true);model.cameraAt(button)}
  if(cam)current()?.restore(cam)
+ $('cameras').querySelector('button.active')?.scrollIntoView({block:'nearest',inline:'nearest'})
  syncPins()
 }
 function select(b,on){b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))}
 function highlight(){all('[data-cam]').forEach(b=>select(b,b.dataset.cam===button));all('[data-toggle]').forEach(b=>select(b,opt[b.dataset.toggle]))}
 function update(reset=false){
- data=layout(opt);$('deckarea').textContent=36*opt.deck
+ data=layout(opt)
+ const o=data.outdoor
+ $('deckarea').textContent=o.deckArea
+ $('gross').textContent=o.grossArea.toLocaleString('en-US')+' ft²'
+ $('upperArea').textContent=o.upperArea.toLocaleString('en-US')
+ if(previewId){
+  $('studyNum').textContent='#'+previewId+(studyFor(opt)?.id===previewId?'':' · edited')
+  gallery.monitor(previewId)
+ }
  if(mode==='model')model.update(data,opt,floor)
  if(mode==='plan')plan.render(data,opt,floor,reset)
- highlight();store()
+ highlight();store();syncLink()
 }
 function cancel(){placing=false;$('hint').hidden=true;$('stage').classList.remove('placing');select($('pin'),false)}
 function close(){cancel();$('panel').hidden=true;draft=null;syncPins()}
@@ -89,16 +151,17 @@ function options(renderOnly=false){
  const choose=(k,title,values)=>`<section class="section"><h3>${title}</h3><div class="switch dark">${values.map(([v,t])=>`<button data-key="${k}" data-value="${v}" class="${opt[k]===v?'active':''}">${t}</button>`).join('')}</div></section>`
  const range=(k,title,lo,hi,unit)=>`<section class="section"><div class="row"><strong>${title}</strong><output>${opt[k]}${unit}</output></div><input aria-label="${title}" type="range" data-unit="${unit}" data-range="${k}" min="${lo}" max="${hi}" value="${opt[k]}"></section>`
  const check=(k,title)=>`<label class="row section"><strong>${title}</strong><input type="checkbox" data-check="${k}" ${opt[k]?'checked':''}></label>`
- const settings=mode==='model'?choose('quality','Idle rendering',[['draft','Preview'],['auto','Auto'],['cinema','Cinema']])+`<p class="sub">${model.soft||opt.cpu?'Cinema uses 64 samples per pixel on the CPU here. Auto uses lighter soft shadows.':'Auto adapts to your device. Cinema traces up to 192 samples per pixel on the GPU or 64 on the CPU.'} Moving restarts the render. A complete pass can take several minutes.</p>`+(model.soft?'':check('cpu','Use CPU for Cinema'))+range('sun','Sun direction',0,360,'°')+'<button class="border full" id="savepic">Save current render</button>':''
- panel(renderOnly?'Rendering':'Design options',(renderOnly?'':choose('beds','Upstairs bedrooms',[[1,'One + sitting area'],[2,'Two bedrooms']])+range('deck','Deck depth',12,20,' ft')+choose('finish','Exterior plaster',[['warm','Ivory'],['sand','Sand'],['mist','Mist']])+choose('wood','Wood finish',[['cedar','Cedar'],['walnut','Walnut']])+check('furn','Furniture')+(floor>=0&&mode==='model'?check('full','Full-height walls'):'')+`<p class="sub">Deck surface ${36*opt.deck} ft² plus 35 ft² at the stair landing.</p>`)+settings+`<div class="section"><button class="full border" id="resetOpts">Restore design defaults</button><p class="sub">Your notes stay on this device. Copy JSON to take them with you.</p></div>`,'options')
- all('[data-key]').forEach(b=>b.onclick=()=>{let k=b.dataset.key;opt[k]=k==='beds'?+b.dataset.value:b.dataset.value;if(k==='quality'){model.refresh();store()}else update();const scroll=$('panel').scrollTop;options(renderOnly);$('panel').scrollTop=scroll})
- all('[data-range]').forEach(i=>{i.oninput=()=>{let k=i.dataset.range;opt[k]=+i.value;i.previousElementSibling.querySelector('output').textContent=i.value+i.dataset.unit;if(k==='sun'){model.lighting(opt.sun);store()}};i.onchange=()=>{if(i.dataset.range==='deck'){const scroll=$('panel').scrollTop;update();options(renderOnly);$('panel').scrollTop=scroll}}})
- all('[data-check]').forEach(c=>c.onchange=()=>{opt[c.dataset.check]=c.checked;update();if(c.dataset.check==='cpu')options(renderOnly)})
+ const scenery=mode==='model'&&floor<0?check('sky','Woodland backdrop')+(opt.sky?choose('trees','Tree distance',[['near','Near'],['clearing','Set back'],['far','Far']]):''):''
+ const settings=mode==='model'?scenery+choose('quality','Idle rendering',[['draft','Preview'],['auto','Auto'],['cinema','Cinema']])+`<p class="sub">${model.soft||opt.cpu?'Cinema uses 64 samples per pixel on the CPU here. Auto uses lighter soft shadows.':'Auto adapts to your device. Cinema traces up to 192 samples per pixel on the GPU or 64 on the CPU.'} Moving restarts the render. A complete pass can take several minutes.</p>`+(model.soft?'':check('cpu','Use CPU for Cinema'))+range('sun','Sun direction',0,360,'°')+'<button class="border full" id="savepic">Save current render</button>':''
+ panel(renderOnly?'Rendering':'Design options',(renderOnly?'':choose('beds','Upstairs bedrooms',[[1,'One + sitting area'],[2,'Two bedrooms']])+choose('roof','Upper roof',Object.entries(roofs))+choose('shade','Deck shade',Object.entries(shades))+choose('rail','Railing',Object.entries(guards))+choose('kitchenette','Kitchenette',Object.entries(kitchens))+choose('projection','Dining wing projection',[[8,'8 ft'],[10,'10 ft'],[12,'12 ft']])+range('wrap','Wraparound width',6,10,' ft')+range('deck','Lounge deck depth',12,20,' ft')+choose('finish','Exterior plaster',[['warm','Ivory'],['sand','Sand'],['mist','Mist']])+choose('wood','Wood finish',[['cedar','Cedar'],['walnut','Walnut']])+check('furn','Furniture')+(floor>=0&&mode==='model'?check('full','Full-height walls'):'')+`<p class="sub">Deck ${data.outdoor.deckArea} ft² plus a 35 ft² landing. Paved patio ${data.outdoor.terraceArea} ft². Gross house area ${data.outdoor.grossArea.toLocaleString('en-US')} ft².</p>`)+settings+`<div class="section"><button class="full border" id="resetOpts">Restore design defaults</button><p class="sub">Your notes stay on this device. Copy JSON to take them with you.</p></div>`,'options')
+ all('[data-key]').forEach(b=>b.onclick=()=>{let k=b.dataset.key;opt[k]=['beds','projection'].includes(k)?+b.dataset.value:b.dataset.value;if(k==='quality'){model.refresh();store()}else if(k==='trees'){model.backdrop();store()}else update();const scroll=$('panel').scrollTop;options(renderOnly);$('panel').scrollTop=scroll})
+ all('[data-range]').forEach(i=>{i.oninput=()=>{let k=i.dataset.range;opt[k]=+i.value;i.previousElementSibling.querySelector('output').textContent=i.value+i.dataset.unit;if(k==='sun'){model.lighting(opt.sun);store()}};i.onchange=()=>{if(['wrap','deck'].includes(i.dataset.range)){const scroll=$('panel').scrollTop;update();options(renderOnly);$('panel').scrollTop=scroll}}})
+ all('[data-check]').forEach(c=>c.onchange=()=>{opt[c.dataset.check]=c.checked;if(c.dataset.check==='sky'){model.backdrop();store()}else update();if(['cpu','sky'].includes(c.dataset.check)){const top=$('panel').scrollTop;options(renderOnly);$('panel').scrollTop=top}})
  $('resetOpts').onclick=()=>{opt={...defaults};update();options(renderOnly)}
  if($('savepic'))$('savepic').onclick=model.save
 }
 function help(){
- panel('Using the studio',`<h3>Explore the house</h3><p>Drag to orbit. Use the wheel or pinch to zoom, and right-drag or use two fingers to pan. The four corners button resets the view. Try Deck, Lounge and Hearth for closer perspectives.</p><h3>Review a room</h3><p>Choose a floor for a 3D cutaway or open Floor plans for a drawing. Click a room to see its planning dimensions. The design options change both views.</p><h3>Suggest a change</h3><p>Choose Add pin, tap a spot, and type your change. Open Notes and copy your list into the chat. JSON also includes your saved views and design settings.</p><h3>Area assumptions</h3><p>3,140 ft² on the main floor and 1,152 ft² upstairs, measured to the outside with the stair opening included. The 936 ft² garage and outdoor spaces are separate. Room dimensions show approximate zones before wall finishes.</p><h3>ICF concept</h3><p>Exterior walls are drawn about 12 inches thick for planning. Window openings, lintels, support under the upper floor, stairs, guards, drainage and foundations need architectural and structural review. This is an early design study.</p>`)
+ panel('Using the studio',`<h3>Explore the house</h3><p>Drag to orbit. Use the wheel or pinch to zoom, and right-drag or use two fingers to pan. The four corners button resets the view. Try Deck for the wrap, Lawn for a ground-level view, and Dining to see through the corner windows. Select the sun button to change the forest distance.</p><h3>Compare patio ideas</h3><p>Tap a heart to save a favorite. Switch between yard views and upper cutaways. Open a card for a 3D preview, then choose Keep to save or Revert to go back. Pinned notes retain their positions across designs.</p><h3>Review a room</h3><p>Choose a floor for a 3D cutaway or open Floor plans for a drawing. Click a room to see its planning dimensions. The design options change both views.</p><h3>Suggest a change</h3><p>Choose Add pin, tap a spot, and type your change. Open Notes and copy your list into the chat. JSON also includes your saved views and design settings.</p><h3>Area assumptions</h3><p>3,140 ft² on the main floor and ${data.outdoor.upperArea.toLocaleString('en-US')} ft² upstairs, measured to the outside with the stair opening included. The 936 ft² garage and outdoor spaces are separate. Room dimensions show approximate zones before wall finishes.</p><h3>ICF concept</h3><p>Exterior walls are drawn about 12 inches thick for planning. Window openings, lintels, support under the upper floor, stairs, guards, drainage and foundations need architectural and structural review. This is an early design study.</p>`)
 }
 function markers(){
  let c=current();if(!c)return
@@ -131,7 +194,7 @@ function makeNote(p,r){
   else if(p.y>24||p.part==='metal'||(p.x<-21&&p.y>11)||(p.x>39&&p.y>11&&p.z>-6))place='Roof'
   else if(!r)place=p.z>0?'Street elevation':'Rear elevation'
  }
- edit({place,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),view:getView(),text:''},-1)
+ edit({study:studyFor(opt)?.id||null,place,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),view:getView(),text:''},-1)
 }
 function edit(n,i){
  if(i<0)draft=n
@@ -150,6 +213,12 @@ function place(){
 function room(r,p){
  let d=r.desc||'This area is open to revision. Pin a suggestion to change the layout.'
  panel(r.name,`<div class="tag">${floorName(floor)} · Planning dimensions</div><h3>${r.x2-r.x1}′ × ${r.z2-r.z1}′</h3><p>${d}</p><button class="action full" id="forRoom">Pin a suggestion here</button><button class="border full" style="margin-top:10px" id="in3d">See floor in 3D</button><p class="sub">Dimensions are approximate and include walls.</p>`)
+ const cam={bar:'Kitchenette',corner:'Dining',lounge:'Lounge',deck:'Deck',return:'Deck',passage:'Deck',terrace:'Lawn',great:'Hearth'}[r.id]
+ if(cam){
+  const jump=document.createElement('button');jump.className='full border';jump.style.marginTop='10px';jump.textContent='Open '+cam+' view'
+  jump.onclick=()=>{button=cam;display('model',-1)}
+  $('in3d').after(jump)
+ }
  $('forRoom').onclick=()=>makeNote(p,r);$('in3d').onclick=()=>display('model',floor)
 }
 function pointer(e){let q=$('stage').getBoundingClientRect();return [e.clientX-q.left,e.clientY-q.top]}
@@ -166,13 +235,13 @@ for(let el of [$('drawing'),$('scene')]){
 async function copy(text,control){
  try{await navigator.clipboard.writeText(text);toast('Copied. Paste it into the chat.')}catch{
   let t=control||document.createElement('textarea')
-  if(!control){$('content').append(t);t.value=text}
+  if(!control){(browsing?$('gallery'):$('content')).prepend(t);t.value=text}
   t.focus();t.select();if(document.execCommand('copy')){toast('Copied');if(!control)t.remove()}else toast('Text selected. Use Copy on your device.')
  }
 }
 function list(){
- panel('Design notes',`<p>${notes.length?'Copy your list into the chat for revisions. Notes are stored only in this browser.':'Select Add pin, then tap a spot on the model or floor plan. Your suggestions will appear here.'}</p>${notes.length?'<button class="full action" id="copyNotes">Copy notes for chat</button>':''}<button class="full border" id="openJSON" style="margin-top:10px">Project JSON</button>`+notes.map((n,i)=>`<div class="note"><div class="place"><span class="badge">${i+1}</span>${esc(n.place)}</div><div class="sub">${floorName(n.view.floor)} · ${n.view.mode==='plan'?'Plan':'3D model'}</div><p>${esc(n.text)}</p><div class="row"><button data-show="${i}" class="border mini">Go to pin</button><button data-edit="${i}" class="mini">Edit</button></div></div>`).join(''))
- if(notes.length)$('copyNotes').onclick=()=>copy(`Live Oak House / rev 01.1 · ${opt.beds} upper bedroom(s), ${opt.deck} ft deck, ${opt.finish} plaster, ${opt.wood}. Coordinates in feet (x, height, z), +z toward street.\n`+notes.map((n,i)=>`${i+1}. ${floorName(n.view.floor)} / ${n.place} (${n.x}, ${n.y}, ${n.z}) · ${n.text}`).join('\n'))
+ panel('Design notes',`<p>${notes.length?'Copy your list into the chat for revisions. Notes are stored only in this browser.':'Select Add pin, then tap a spot on the model or floor plan. Your suggestions will appear here.'}</p>${notes.length?'<button class="full action" id="copyNotes">Copy notes for chat</button>':''}<button class="full border" id="openJSON" style="margin-top:10px">Project JSON</button>`+notes.map((n,i)=>`<div class="note"><div class="place"><span class="badge">${i+1}</span>${esc(n.place)}</div><div class="sub">${n.study?'#'+n.study+' · ':''}${floorName(n.view.floor)} · ${n.view.mode==='plan'?'Plan':'3D model'}</div><p>${esc(n.text)}</p><div class="row"><button data-show="${i}" class="border mini">Go to pin</button><button data-edit="${i}" class="mini">Edit</button></div></div>`).join(''))
+ if(notes.length)$('copyNotes').onclick=()=>copy(`Live Oak House / rev 02 · ${studyFor(opt)?'Study #'+studyFor(opt).id:'Custom'} · ${opt.roof} roof, ${opt.shade} shade, ${opt.projection} ft dining wing, ${opt.kitchenette} kitchen, ${opt.wrap} ft wrap, ${opt.beds} upper bedroom(s), ${opt.deck} ft deck, ${opt.finish} plaster, ${opt.wood}. Coordinates in feet (x, height, z), +z toward street.\n`+notes.map((n,i)=>`${i+1}. ${n.study?'#'+n.study+' · ':''}${floorName(n.view.floor)} / ${n.place} (${n.x}, ${n.y}, ${n.z}) · ${n.text}`).join('\n'))
  $('openJSON').onclick=jsonPanel
  all('[data-show]').forEach(b=>b.onclick=()=>{let v=notes[b.dataset.show].view;display(v.mode,v.floor,v.camera);toast('Pin '+(+b.dataset.show+1))})
  all('[data-edit]').forEach(b=>b.onclick=()=>edit(notes[b.dataset.edit],+b.dataset.edit))
@@ -182,7 +251,7 @@ function jsonPanel(){
  panel('Project JSON',`<p>Copy your settings, current view and pinned notes together. Paste a project below to restore it.</p><textarea id="jsonbody" aria-label="Project JSON" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea><div class="row"><button id="copy" class="action">Copy JSON</button><button id="apply" class="border">Apply JSON</button></div><p class="sub" id="result" role="status">Applying replaces local options and notes. You can undo the last import.</p><div class="row section"><button id="refreshJson">Reload current</button><button id="undo" ${undo?'':'disabled'}>Undo import</button></div>`)
  const t=$('jsonbody');t.value=JSON.stringify(snapshot(),(k,v)=>typeof v==='number'?+v.toFixed(5):v,2)
  $('refreshJson').onclick=jsonPanel;$('copy').onclick=()=>copy(t.value,t)
- function apply(p){let a=validate(p);opt=a.options;notes=a.notes;display(a.view.mode,a.view.floor,a.view.camera)}
+ function apply(p){let a=validate(p);endPreview(true);opt=a.options;notes=a.notes;display(a.view.mode,a.view.floor,a.view.camera)}
  $('apply').onclick=()=>{try{let before=snapshot();apply(JSON.parse(t.value));undo=before;toast('Project restored')}catch(e){$('result').style.color='#9a361e';$('result').textContent=e.message}}
  $('undo').onclick=()=>{apply(undo);undo=null;toast('Import undone')}
 }
@@ -191,9 +260,19 @@ $('close').onclick=close;$('help').onclick=help;$('plus').onclick=()=>current()?
 all('[data-floor]').forEach(b=>b.onclick=()=>display(mode,+b.dataset.floor))
 all('[data-mode]').forEach(b=>b.onclick=()=>display(b.dataset.mode))
 all('[data-cancel]').forEach(b=>b.onclick=cancel)
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})
-window.addEventListener('resize',()=>{if(mode==='model')model?.resize();else if(mode==='plan')plan.fit()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(browsing)display();else close()}})
+window.addEventListener('resize',()=>{if(browsing)return;if(mode==='model')model?.resize();else if(mode==='plan')plan.fit()})
 try{const item=JSON.parse(localStorage.getItem(key));if(item){const a=validate({options:item.opt,version:1,notes:item.notes,view:{mode:'photo',floor:-1}});opt=a.options;notes=a.notes}}catch{}
-try{model=viewer($('scene'),markers,status)}catch(e){console.warn(e)}
-try{display()}catch(e){console.error(e);display('plan',0);toast('The 3D view could not start. Showing floor plans.')}
+const query=new URLSearchParams(location.search),requested=query.get('view'),study=studies.find(s=>s.id===query.get('idea'))
+if(cams.includes(requested))button=requested
+try{
+ if(requested==='Ideas')browse()
+ else {
+  if(study){baseDesign={...opt};previewId=study.id;opt={...opt,...study.options,furn:true,full:false}}
+  if(['Plan','Main'].includes(requested))display('plan',requested==='Plan'?1:0)
+  else if(['Upstairs','Downstairs'].includes(requested)){button=study?'Reverse':'Dollhouse';display('model',requested==='Upstairs'?1:0)}
+  else if(requested==='Concept')display('photo',-1)
+  else{if(study&&!cams.includes(requested))button='Deck';display()}
+ }
+}catch(e){console.error(e);display('plan',0);toast('The 3D view could not start. Showing floor plans.')}
 $('loading').hidden=true
