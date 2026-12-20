@@ -1,0 +1,74 @@
+/* Keep the model image and its stable ID prominent at every card width. */
+#gallery .idTag{padding:0 10px;min-height:36px;letter-spacing:.015em;font-size:1.05rem;font-weight:680}
+#gallery .cardLabel{padding:12px 15px 13px;gap:14px}
+.cardLabel .cardFacts{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.89rem;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.cardFacts i{color:var(--green)}
+#sunGuide{margin:0 var(--edge) 18px;font-size:.89rem;line-height:1.45;color:#48574f;max-width:94ch}
+.cardLabel .sunStats{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.cardLabel .sunValue{display:grid;align-items:baseline;grid-template-columns:1fr auto;gap:5px;color:#415447;font-size:.84rem}
+.sunValue b{font-size:1.27rem;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums;color:#25392d}
+.sunTrack{display:block;grid-column:1/-1;background:#e8ece8;border-radius:999px;overflow:hidden}
+.sunTrack span{display:block;height:6px;background:#e4a440;border-radius:999px}
+#angle i svg{width:17px;height:17px}
+@media(max-width:800px){
+ #gallery .cardLabel{padding:10px 11px 12px;gap:10px}
+ .cardLabel .cardFacts{font-size:.82rem}
+ .cardLabel .sunStats{gap:14px}
+ #sunGuide{font-size:.82rem;margin-bottom:12px}
+}
+@media(max-width:650px){
+ #gallery #filterRow{display:grid;grid-template-columns:1.12fr .85fr 1.23fr}
+ #filterRow select{max-width:100%;width:100%;min-width:0;font-size:.8rem}
+ #gallery .picks button{font-size:.82rem;padding-inline:6px}
+ #gallery #angle button{padding-inline:4px;gap:5px}
+}
+@media(max-width:380px){
+ #gallery #filterRow{grid-template-columns:1fr 1fr}
+ #gallery #seriesFilter{grid-column:1/-1}
+ .cardFacts i{display:none}
+}
+.section .switch:has([data-key=profile]){display:grid;grid-template-columns:1fr 1fr}
+#stage #status{top:74px;bottom:auto;left:auto;right:var(--pad);box-shadow:var(--float);min-height:38px;font-size:.91rem;background:var(--green);border-color:#203f36;color:white;border-radius:11px;padding:5px 15px}
+#stage #status:hover{background:#153c31}
+#stage #status.progress{background:#993f2b;border-color:#993f2b}
+#stage #status.progress i svg{animation:none}
+#stage #status.progress i{display:block;width:10px;height:10px;background:currentColor;border-radius:2px}
+#stage #status.progress i svg{display:none}
+#sunbox{position:absolute;top:78px;left:var(--pad);width:218px;padding:13px 12px 10px;border-radius:13px;color:var(--ink)}
+#sunbox .sunhead,.sunkey,.sunkey b{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sunhead span,#sunbox small,.sunkey{font-size:.76rem;color:#4f6056}
+.sunhead strong{font-size:1.07rem;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#sunangles{margin:9px 0}
+#sunangles button{padding:0 8px;min-height:32px;flex:1;font-size:.86rem}
+.sunkey b:before{content:'';width:10px;height:10px;background:#ffbe39;border-radius:3px}
+.sunkey b+b:before{background:#427591}
+#sunbox small{display:block;margin-top:7px;font-size:.72rem}
+#cameras{justify-content:flex-start}
+#cameras button{flex-shrink:0}
+#loading{z-index:5}
+@media(max-width:960px){
+ #sunbox{top:126px}
+}
+@media(max-width:800px){
+ #stage #status{top:63px;right:12px;min-height:37px;font-size:.82rem}
+ #sunbox{top:63px;left:12px}
+ #stage:has(#preview:not([hidden])) #sunbox{top:110px}
+ #sunangles{margin:5px 0}
+}
+@media(max-width:580px){
+ #stage:has(#preview:not([hidden])) #status{top:112px;left:12px;right:auto}
+ #sunbox,#stage:has(#preview:not([hidden])) #sunbox{padding:8px 9px;width:200px;top:auto;bottom:88px;left:10px}
+ #sunbox small{margin-top:3px}
+ #sunangles button{font-size:.81rem;min-height:29px}
+ #guide{font-size:.7rem}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #stage:has(#preview:not([hidden])) #status{display:flex;top:58px;left:12px;right:auto}
+ #stage #status{top:58px}
+ #stage #sunbox,#stage:has(#preview:not([hidden])) #sunbox{top:auto;left:8px;bottom:62px;width:205px;padding:8px}
+ #sunbox small{display:none}
+}
+#loading{pointer-events:auto;gap:13px}
+#poster{display:block;width:min(90%,750px);max-height:65%;object-fit:contain;border-radius:14px;mix-blend-mode:multiply}
+#loading span{font-weight:500}
+#loading div{margin-top:8px}

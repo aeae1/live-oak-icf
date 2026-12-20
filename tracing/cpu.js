@@ -1,5 +1,4 @@
-// Software path tracing in cancellable workers. Only the full, finished passes
-// are shown so an orbit never shows stale tiles across the current camera.
+// Manual rendering in cancellable workers. Only the final image is displayed.
 export function geometryForCPU(scene){
  scene.updateMatrixWorld(true)
  let count=0,meshes=[]
@@ -46,17 +45,17 @@ function panorama(scene){
  }
  return {...entry,flipY:map.flipY!==false,intensity:scene.backgroundIntensity??1}
 }
-export function cpuRender(scene,camera,sun,canvas,out,status,valid,failed){
+export function cpuRender(scene,camera,sun,canvas,out,status,valid,failed,total=16){
  const phones=matchMedia('(pointer:coarse)').matches
  const workers=[],pool=Math.min(phones?2:4,Math.max(1,(navigator.hardwareConcurrency||3)-1))
- const budget=phones?420000:890000,k=Math.min(1,Math.sqrt(budget/(canvas.width*canvas.height)))
+ const budget=total===4?(phones?260000:420000):total===16?(phones?430000:810000):(phones?670000:1500000),k=Math.min(1,Math.sqrt(budget/(canvas.width*canvas.height)))
  const width=Math.round(k*canvas.width),height=Math.round(k*canvas.height)
  const view={sky:panorama(scene),origin:camera.position.toArray(),forward:camera.getWorldDirection(camera.position.clone()).toArray(),up:camera.up.clone().set(0,1,0).applyQuaternion(camera.quaternion).toArray(),right:camera.up.clone().set(1,0,0).applyQuaternion(camera.quaternion).toArray(),sun:sun.clone().normalize().toArray(),width,height,tan:Math.tan(camera.fov*Math.PI/360)}
  const geo=geometryForCPU(scene),acc=new Float32Array(width*height*3)
  const ctx=out.getContext('2d');out.width=width;out.height=height;const buf=ctx.createImageData(width,height)
- let done=false,pass=0,i=0,completed=0,last=0,total=64
+ let done=false,pass=0,i=0,completed=0,last=0
  const jobs=[]
- const edge=72
+ const edge=64
  for(let y=0;y<height;y+=edge)for(let x=0;x<width;x+=edge)jobs.push({x,y,w:Math.min(width-x,edge),h:Math.min(height-y,edge)})
  function cancel(){done=true;workers.forEach(w=>w.terminate());workers.length=0}
  function abort(err){if(!done&&valid()){cancel();failed(err)}}
@@ -66,50 +65,43 @@ export function cpuRender(scene,camera,sun,canvas,out,status,valid,failed){
   const a=Math.min(1,x*(2.51*x+.03)/(x*(2.43*x+.59)+.14))
   lookup[j]=255*(a<=.0031308?12.92*a:1.055*Math.pow(a,1/2.4)-.055)
  }
- // A bilateral display filter reduces speckle without changing the accumulated lighting.
- const raw=new Uint8ClampedArray(width*height*4)
- function show(){
-  let n=0,j=0,q=1024/pass,src=buf.data
+ const guide=new Uint32Array(width*height)
+ function finish(){
+  const rgba=new Uint8ClampedArray(width*height*4)
+  let n=0,j=0,q=1024/pass
   while(n<acc.length){
-   src[j++]=lookup[Math.min(8191,acc[n++]*q|0)]
-   src[j++]=lookup[Math.min(8191,acc[n++]*q|0)]
-   src[j++]=lookup[Math.min(8191,acc[n++]*q|0)]
-   src[j++]=255
+   rgba[j++]=lookup[Math.min(8191,acc[n++]*q|0)]
+   rgba[j++]=lookup[Math.min(8191,acc[n++]*q|0)]
+   rgba[j++]=lookup[Math.min(8191,acc[n++]*q|0)]
+   rgba[j++]=255
   }
-  raw.set(src)
-  const stride=width*4,scale=1/(1800/pass+165),offsets=[-stride-4,-stride,-stride+4,-4,4,stride-4,stride,stride+4]
-  for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){
-   const z=y*stride+x*4,R=raw[z],G=raw[z+1],B=raw[z+2]
-   let weight=1+pass*.048,r=R*weight,g=G*weight,b=B*weight
-   for(let j=0;j<8;j++){
-    const k=z+offsets[j],dr=R-raw[k],dg=G-raw[k+1],db=B-raw[k+2]
-    const delta=(dr*dr+dg*dg+db*db)*scale,coef=(j===1||j===3||j===4||j===6?.93:.56)/(1+delta+delta*delta*.3)
-    weight+=coef;r+=raw[k]*coef;g+=raw[k+1]*coef;b+=raw[k+2]*coef
-   }
-   src[z]=r/weight;src[z+1]=g/weight;src[z+2]=b/weight
-  }
-  ctx.putImageData(buf,0,0);out.hidden=false
-  out.style.opacity=Math.min(1,.24+.12*pass)
+  status('Denoising…',true)
+  workers[0].postMessage({rgba,guide,pass},[rgba.buffer,guide.buffer])
  }
  function dispatch(worker){if(i<jobs.length)worker.postMessage({...jobs[i++],pass})}
- function receive({data:{pixels,w,h,x,y}},worker){
+ function receive({data:{pixels,w,h,x,y,guide:keys,rgba}},worker){
   if(done)return
   if(!valid()){cancel();return}
+  if(rgba){
+   buf.data.set(rgba);ctx.putImageData(buf,0,0);out.hidden=false;out.style.opacity=1
+   status('CPU traced · '+pass+' spp');cancel();return
+  }
   let a=0
   for(let z=y;z<y+h;z++){
+   if(keys)guide.set(keys.subarray((z-y)*w,(z-y+1)*w),z*width+x)
    let p=(z*width+x)*3
    for(let k=0;k<w*3;k++)acc[p++]+=pixels[a++]
   }
   if(++completed===jobs.length){
-   pass++;show()
-   if(pass===total){status('CPU traced · '+pass+' spp');cancel();return}
+   pass++
+   if(pass===total){finish();return}
    i=completed=0;workers.forEach(dispatch)
   }else dispatch(worker)
-  if(performance.now()-last>250){status(pass?'CPU · '+pass+' / '+total:'CPU · first pass '+Math.round(100*completed/jobs.length)+'%',true);last=performance.now()}
+  if(performance.now()-last>250){status(Math.floor(100*(pass+completed/jobs.length)/total)+'%',true);last=performance.now()}
  }
  try{
   for(let i=0;i<pool;i++){
-   let worker=new Worker(new URL('./cpu-worker.js?v=2',import.meta.url),{type:'module'})
+   let worker=new Worker(new URL('./cpu-worker.js?v=3',import.meta.url),{type:'module'})
    workers.push(worker);worker.onmessage=e=>receive(e,worker);worker.onerror=abort
    const geometry=i===pool-1?geo:geo.slice()
    worker.postMessage({geometry,view},[geometry.buffer]);dispatch(worker)

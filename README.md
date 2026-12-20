@@ -1,41 +1,45 @@
 # Live Oak House
 
-[Browse all 48 patio studies](https://aeae1.github.io/live-oak-icf/?v=2&view=Ideas) · [Walk up from the lawn](https://aeae1.github.io/live-oak-icf/?v=2&view=Lawn) · [Look out from the dining table](https://aeae1.github.io/live-oak-icf/?v=2&view=Dining) · [Read the upper floor plan](https://aeae1.github.io/live-oak-icf/?v=2&view=Plan)
+[Explore the gallery](https://aeae1.github.io/live-oak-icf/?v=3&view=Ideas) · [Compare street elevations](https://aeae1.github.io/live-oak-icf/?v=3&view=Ideas&angle=front) · [Compare deck sunlight](https://aeae1.github.io/live-oak-icf/?v=3&view=Ideas&angle=sun)
 
-An interactive study of a two-level Hill Country home with insulated concrete form (ICF) exterior walls. A wide garden stair leads up to a timber deck that turns around an upstairs kitchenette and dining room. Two walls of glass and high transoms bring the trees into view. A shaded lounge and outdoor table sit below. The main floor has an open kitchen and living area, a primary suite, flexible space and a side-entry three-car garage.
+A browser-based design study for a Texas Hill Country home with insulated concrete form (ICF) exterior walls. North is the front door and street. South is the yard. Looking at the house from the yard, west is on the left and east is on the right.
 
-![Illustrative backyard rendering](yard.png)
+[![Study 49B from the garden](previews/yard/49B.webp)](https://aeae1.github.io/live-oak-icf/?v=3&idea=49B&view=Deck)
 
-## Choose a design
+## Start with the rear terrace
 
-1. Open **Ideas** and compare **From the yard** with **Upstairs**. Filter by roof, shade or kitchenette. The sketches use the 3D model with two upper bedrooms. They load as lightweight stills and do not need WebGL.
-2. Heart your choices and choose **Favorites** to compare them. **Copy favorites** gives you the numbers, parameters and direct links to paste into a chat. Your favorites stay in your browser.
-3. Open a card to preview its geometry in 3D and floor plans. **Keep** saves the current design on this device. **Revert** returns to the design you had before previewing ideas. Your pins stay in place.
-4. **Design options** lets you mix features. Try one upper bedroom with a sitting area or two bedrooms, three kitchenette layouts, four roofs, three guard styles, four shade treatments and different deck and dining wing dimensions. The Concept tab is a fixed illustration. Use the model and plans for exact changes.
+- [49](https://aeae1.github.io/live-oak-icf/?v=3&idea=49&view=Deck) pairs a west garden stair with an east dining wing and two inward sloping roofs. The glazed dining room projects 12 feet past the main rear wall. The lounge steps back 4 feet.
+- [49B](https://aeae1.github.io/live-oak-icf/?v=3&idea=49B&view=Plan) adds a 10 × 18 ft east terrace off the dining room, a 19 × 12 ft south seating area and an island kitchenette. [Look out across the table](https://aeae1.github.io/live-oak-icf/?v=3&idea=49B&view=Dining) or [see the entrance](https://aeae1.github.io/live-oak-icf/?v=3&idea=49B&view=Front). The upper bedrooms step back 8 feet from the main wall.
+- [57](https://aeae1.github.io/live-oak-icf/?v=3&idea=57&view=Sun) has a central stair between two garden-facing deck extensions and a sawtooth roof. Try **East** and **West** in the Sun view.
 
-## Explore and give feedback
+The new series includes 49 through 72 plus 49B. The original 01 through 48 retain their numbers. Use **Ideas** to compare yard, front and upper-floor images, or see estimates of sunlight. The gallery uses small stills generated from the 3D models. Only the **Concept** tab uses a fixed illustration.
 
-- Drag to orbit, right-drag to pan, and scroll to zoom. On touch screens, use two fingers to pan or pinch. The camera strip scrolls horizontally. **Deck** shows the wraparound and stair. **Dining** and **Kitchenette** look in opposite directions across the table.
-- Select **Main floor** or **Upstairs** for a 3D cutaway. In **Floor plans** select a room to see its dimensions. Several rooms also have a shortcut to their camera view.
-- The sun button opens rendering settings. **Set back** is the default position of the woods. **Near** and **Far** change the apparent distance in the panorama. The clearing and the nearby modeled trees are illustrative. The controls do not measure a site or move individual trees.
-- **Add pin** records a suggestion on a model surface or plan. **Notes** lets you revisit pins and copy feedback. Pin coordinates remain fixed when geometry changes. The browser address can point to a numbered study and camera. To share custom changes, copy **Project JSON**. It includes options, camera and notes. Applying JSON replaces the current local project and the last import can be undone during the session. Version 1 files from the earlier layout use defaults for new options.
+## Review and share
 
-## Rendering
+1. Use the hearts to save a shortlist in this browser. **Copy favorites** copies the numbers and links. Open a card to preview it. **Keep** saves it locally. **Revert** returns to the previous design.
+2. Drag to orbit, right-drag to pan and scroll to zoom. On a phone use two fingers to pan or pinch. Scroll the camera strip sideways. The compass rose rotates with your heading. Floor plans keep the street at the bottom, with the north arrow pointing down.
+3. **Design options** includes one or two upper bedrooms, roof profile, kitchenette layout, rails, finishes, tree distance, sunlight and rendering quality. In the new series the study number sets the footprint and stair configuration. The original series also has deck depth, wrap width, projection and shade options.
+4. **Main floor** and **Upstairs** show cutaways. Select a room in **Floor plans** for its approximate dimensions. Use **Add pin** to attach suggestions to the model or drawing. **Notes** lets you revisit a saved view and copy suggestions. Coordinates stay fixed across design changes.
+5. **Project JSON** includes options, orientation, camera and notes. Copy it to share edits or paste a project to restore it. Import replaces local settings and notes with one level of undo. Earlier version 1 files retain their original footprint. A URL identifies a study and view. Use JSON to share custom changes.
 
-The interactive preview uses Three.js. After the camera stops, Auto chooses progressive GPU path tracing or a lighter series of soft shadow samples depending on device timing and capabilities. Cinema requests 192 samples per pixel on a compatible GPU. A 64-sample CPU renderer runs in background workers on slower devices or when selected in the rendering panel. Resolution, duration and achievable detail depend on the device. Preview has the lowest GPU demand. The rendering panel can save a PNG without controls.
+## Sun and rendering
 
-## Area and limitations
+The **Sun** camera compares direct light on the upper deck. Gold marks direct light and blue marks shade. Each sample represents a 6 × 6 in square. The gallery compares east and west separately with the sun 45° above the horizon. Change the sun height and clockwise azimuth in **Design options**. The model projects shadows from opaque building surfaces and overhead structures. It omits guardrails, furniture, glass, trees, terrain and weather. Results are instantaneous geometric estimates, not hours of sunlight or a site survey.
 
-The 80 × 40 ft main block has a 12 × 5 ft recessed entry. The 36 × 32 ft upper block includes the stair opening. The corner dining wing adds 16 × 8, 10 or 12 ft. Gross design area ranges from 4,420 to 4,484 ft². Study 01 has 3,140 ft² downstairs and 1,344 ft² upstairs. The 936 ft² garage, 456 ft² wraparound deck, 35 ft² stair landing and 648 ft² patio are separate. Room labels give planning dimensions including walls.
+**Render** starts a detailed image only when requested. The preview remains usable while background workers trace light. The finished image appears in the same window. **Stop**, camera motion or changing views cancels the job. Use **Back to 3D** after completion. Quick, Fine and Highest use 4, 16 and 64 samples per pixel with device-dependent resolution and final denoising. High quality may take several minutes. **Save current view** is available in Design options. Rendering is disabled on the analytical Sun diagram.
 
-This is a schematic study. ICF thickness, window bucks, lintels, upper floor and roof support, stair geometry, guards, fire separation, drainage, foundations and site conditions need architectural and engineering review before construction.
+## Areas and scope
+
+The open main level is 3,140 ft², including the primary suite and flex space. Study 49B has 1,252 ft² upstairs and 4,392 ft² gross. The 936 ft² side-entry garage and 808 ft² upper deck are separate. Gross area is measured at the outside walls and includes the stair opening. Deck totals in the gallery include the upper landing.
+
+This is a schematic study. ICF details, support for the projecting rooms and roofs, openings, stairs, guards, drainage, foundations and site conditions need architectural and engineering review before construction.
 
 ## Development
 
-The repository is a static site published from main. Run a local HTTP server such as `python3 -m http.server 8000` in the repository root and visit `http://localhost:8000`. No build is needed. Use Node 22.18 or later to run `node verify.mjs` for layout and gallery checks.
+The repository is a static site published from main. Run `python3 -m http.server 8000` in this directory and visit `http://localhost:8000`. No build is needed.
 
-- `house.js` contains the shared room, wall, opening and furniture data in feet. Positive X is right when facing the front door, positive Z points to the street and Y is elevation.
-- `architecture.js`, `shade.js`, `garden.js`, `dining.js` and `furnish.js` create the model. `viewer.js` handles cameras, the woodland panorama and progressive rendering.
-- `plans.js` and `symbols.js` draw the floor plans. `app.js` handles project state, notes and JSON. `studies.js` defines the stable gallery numbers. `gallery.js` displays the study cards.
-- To regenerate the stills on Linux with g++ and libwebp development files installed, run `node tools/render.mjs yard` and `node tools/render.mjs upper`. The renderer projects the model triangles, adds shadows and ink outlines and saves WebP previews.
-- `vendor/` contains Three.js r160 and OrbitControls. `tracing/` includes the GPU path tracing module based on three-gpu-pathtracer 0.0.23 and three-mesh-bvh 0.7.8. The CPU renderer uses a separate JavaScript triangle hierarchy. Third-party license notices are in those directories.
+- `house.js`, `forms.js`, `alternatives.js` and `interior.js` describe walls, floor areas, decks and rooms. Positive X points west, positive Z north and Y up. Model units are feet.
+- `architecture.js`, `roofs.js`, `stairs.js`, `front.js`, `garden.js`, `furnish.js` and `dining.js` generate the scene. `viewer.js` handles cameras, preview and manual rendering. `app.js` handles notes, navigation and JSON.
+- `studies.js` defines stable IDs. `plans.js` and `symbols.js` draw the plans. `suncheck.js` and `sunview.js` compute and display sunlight. Run `node tools/stats.mjs` after geometry changes.
+- With Node 22.18 or later, g++ and libwebp development files, generate images with `node tools/render.mjs yard`, `node tools/render.mjs front` and `node tools/render.mjs upper`. Append `new` to limit a run to the new series. Run `node verify.mjs` for model, stair, furniture, plan and image checks.
+- `vendor/` contains Three.js and OrbitControls. `tracing/cpu*.js` contains the on-demand renderer. The former GPU integrator remains in the repository for reference and is never loaded by the viewer. Third-party notices are in the corresponding directories.

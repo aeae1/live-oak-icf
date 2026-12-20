@@ -1,15 +1,33 @@
-import {studies,roofs,kitchens,shades,summary} from './studies.js?v=2'
+import {studies,kitchens} from './studies.js?v=3'
+
 const $=id=>document.getElementById(id)
 const storageKey='live-oak-hearts-v2'
-const choices={roof:['All roofs',roofs],shade:['All shade types',shades],kitchenette:['All kitchenettes',kitchens]}
+const original=s=>s.options.form==='original'
+const stairs=['West','East','Center','Split','Turn','Twin']
+const stairOf=s=>({Left:'West',Right:'East'}[s.stair]||s.stair||'West')
+const studyById=new Map(studies.map(s=>[s.id,s]))
+
 export function createGallery({start,copy,icon,select,toast}){
- let angle='yard',short=false,started=false
+ let angle=(['front','upper','sun'].includes(new URLSearchParams(location.search).get('angle'))?new URLSearchParams(location.search).get('angle'):'yard'),short=false,started=false,previousFilters
  const favorites=new Set()
  try{
   const saved=JSON.parse(localStorage.getItem(storageKey)||'[]')
-  for(const id of saved)if(studies.some(s=>s.id===id))favorites.add(id)
+  for(const id of saved)if(studyById.has(id))favorites.add(id)
  }catch{}
- const tag=id=>'Study '+id
+
+ const menu=(key,label,entries)=>`<select aria-label="${label}" id="${key}Filter">${entries.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`
+ $('filterRow').innerHTML=
+  menu('series','Study numbers',[['new','49–72 · New'],['original','01–48 · Original'],['','All '+studies.length]])+
+  menu('stair','Staircase',[['','All stairs'],...stairs.map(t=>[t,t])])+
+  menu('kitchenette','Kitchenette',[['','All kitchenettes'],...Object.entries(kitchens)])
+ const menus=Array.from($('filterRow').children)
+ $('angle').insertAdjacentHTML('beforeend','<button data-angle="sun"><i>'+icon('sun')+'</i>Sun</button>')
+ $('cards').insertAdjacentHTML('beforebegin','<p id="sunGuide" hidden>Each bar shows the share of the deck in direct sun, with the sun 45° above the eastern or western horizon. Only the building and overhead structures cast shade. Select a card to explore the shadows in 3D.</p>')
+ $('tally').setAttribute('aria-live','polite')
+ $('sendList').title='Copy all favorites across both sets'
+ $('shortlist').title='Show favorites from both sets'
+ $('showAll').textContent='Show all '+studies.length
+
  function heart(id){
   if(favorites.has(id))favorites.delete(id);else favorites.add(id)
   try{localStorage.setItem(storageKey,JSON.stringify([...favorites]))}catch{toast('Copy your favorites before closing this browser.')}
@@ -22,42 +40,68 @@ export function createGallery({start,copy,icon,select,toast}){
   for(const b of document.querySelectorAll('[data-like]')){
    const liked=favorites.has(b.dataset.like)
    select(b,liked)
-   b.setAttribute('aria-label',(liked?'Remove favorite ':'Favorite ')+tag(b.dataset.like))
+   b.setAttribute('aria-label',(liked?'Remove favorite #':'Favorite #')+b.dataset.like)
   }
  }
+ function sunBar(side,n){
+  if(!Number.isFinite(n))return ''
+  const pct=Math.round(n)
+  return `<span class="sunValue">From ${side}<b>${pct}%</b><span class="sunTrack"><span style="width:${pct}%"></span></span></span>`
+ }
+ function card(s){
+  const {id,area,options:o}=s
+  const stair=stairOf(s),width=Number.isFinite(s.width)?s.width+'′ ':''
+  const info=[stair&&width+(stair==='Turn'?'turning':stair.toLowerCase())+' stairs',Number.isFinite(area)&&area.toLocaleString('en-US')+' ft² deck',kitchens[o.kitchenette]].filter(Boolean).join(' · ')
+  const sun=angle==='sun'
+  const stats=sun?'<span class="sunStats">'+sunBar('east',s.east)+sunBar('west',s.west)+'</span>':''
+  return `<article class="card">
+   <button class="openStudy" data-id="${id}" aria-label="Open #${id} in 3D${sun?' with sun study':''}" aria-describedby="facts${id}">
+    <img loading="lazy" decoding="async" width="840" height="504" src="previews/${sun?'upper':angle}/${id}.webp" alt="">
+    <span class="idTag">#${id}</span>
+    <span class="cardLabel" id="facts${id}">${stats}<span class="cardFacts">${info}<i>${icon('cube')}</i></span></span>
+   </button>
+   <button class="like" data-like="${id}">${icon('heart')}</button>
+  </article>`
+ }
  function fill(){
-  const match=studies.filter(s=>(!short||favorites.has(s.id))&&Object.keys(choices).every(k=>!$(k+'Filter').value||s.options[k]===$(k+'Filter').value))
-  $('tally').textContent=match.length+' of 48 studies'
-  $('empty').hidden=match.length>0
-  $('cards').innerHTML=match.map(({id,options:o})=>`<article class="card">
-    <button class="openStudy" data-id="${id}" aria-label="Open ${tag(id)} in 3D">
-      <img loading="lazy" decoding="async" width="840" height="504" src="previews/${angle}/${id}.webp" alt="${roofs[o.roof]} roof with ${shades[o.shade].toLowerCase()}">
-      <span class="cardLabel"><strong>${roofs[o.roof]} · ${shades[o.shade]}</strong>
-       <span>${o.wrap}′ wrap · ${o.projection}′ wing · ${kitchens[o.kitchenette]}</span>
-      </span>
-      <span class="idTag">${id}</span><span class="openIcon">${icon('cube')}</span>
-    </button>
-    <button class="like" data-like="${id}">${icon('heart')}</button>
-   </article>`).join('')
+  const [series,stair,kitchen]=menus.map(m=>m.value)
+  const pool=short?studies.filter(s=>favorites.has(s.id)):studies
+  const match=pool.filter(s=>(!series||original(s)===(series==='original'))&&
+    (!stair||stairOf(s)===stair)&&(!kitchen||s.options.kitchenette===kitchen))
+  $('tally').textContent=match.length+' of '+pool.length+(short?' favorites':' studies')
+  $('empty').hidden=!!match.length
+  if(!match.length){
+   const none=short&&!favorites.size
+   $('empty').querySelector('h3').textContent=none?'No favorites yet':'No matches'
+   $('empty').querySelector('p').textContent=none?'Tap a heart to save a study.':'Try another stair or kitchenette, or browse both sets.'
+  }
+  for(const b of $('angle').children)select(b,b.dataset.angle===angle)
+  $('sunGuide').hidden=angle!=='sun'
+  $('cards').innerHTML=match.map(card).join('')
   counts()
  }
- $('filterRow').innerHTML=Object.entries(choices).map(([k,[name,dict]])=>`<select aria-label="${name}" id="${k}Filter"><option value="">${name}</option>${Object.entries(dict).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`).join('')
  function reset(){fill();$('gallery').scrollTop=0}
  $('filterRow').onchange=reset
- $('showAll').onclick=()=>{short=false;for(const k of Object.keys(choices))$(k+'Filter').value='';reset()}
- $('shortlist').onclick=()=>{short=!short;reset()}
+ $('showAll').onclick=()=>{short=false;for(const m of menus)m.value='';reset()}
+ $('shortlist').onclick=()=>{
+  // Reveal *all* saved numbers on entry, then restore the previous filters on exit.
+  short=!short
+  if(short)previousFilters=menus.map(m=>m.value)
+  menus.forEach((m,i)=>m.value=short?'':previousFilters[i])
+  reset()
+ }
  $('angle').onclick=e=>{
-  if(!e.target.dataset.angle)return
-  angle=e.target.dataset.angle
-  for(const b of $('angle').children)select(b,b.dataset.angle===angle)
-  fill()
+  const next=e.target.closest('[data-angle]')?.dataset.angle
+  if(next&&next!==angle){angle=next
+   const link=new URL(location.href);link.searchParams.set('angle',angle);history.replaceState(null,'',link)
+   fill()}
  }
  $('cards').onclick=e=>{
   const b=e.target.closest('button');if(!b)return
   if(b.dataset.like)heart(b.dataset.like)
-  else start(studies.find(s=>s.id===b.dataset.id),angle)
+  else start(studyById.get(b.dataset.id),angle)
  }
- $('sendList').onclick=()=>copy('Live Oak House · My favorites\n'+[...favorites].map(id=>summary(studies.find(s=>s.id===id))+'\n'+location.origin+location.pathname+'?v=2&idea='+id).join('\n'))
+ $('sendList').onclick=()=>copy('Live Oak House · My favorites\n'+[...favorites].map(id=>'#'+id+'  '+location.origin+location.pathname+'?v=3&idea='+id).join('\n'))
  return {
   open(){if(!started){fill();started=true}else counts()},
   monitor(id){

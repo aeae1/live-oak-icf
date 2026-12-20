@@ -58,8 +58,21 @@ int main(int argc,char**argv){
  float span=81;
  if(mode=="high"){eye={57,78,-81};center={22,11,-21};span=71;}
  if(mode=="cut"){eye={29,77,-95};center={21,11.5,-22};span=99;}
+ if(argc>=8){
+  float lo=atof(argv[3]),z=atof(argv[4]),hi=atof(argv[5]),side=atof(argv[7]);
+  float mid=20+((hi+lo)*.5f-20)*.65f;
+  center={mid,12.f,(z-16)*.5f};
+  eye=center+V{side*76,47,-152};
+  span=max(91.f,(hi-lo)*1.12f+14.f+(-z-40)*.43f);
+  if(mode=="cut"){
+   center={.5f*(lo+hi),11.5f,.5f*(z+4)};
+   eye=center+V{9,160,-106};
+   span=max(78.f,max((hi-lo)*1.38f,(12-z)*1.75f+10.f));
+  }
+ }
+ if(mode=="front"){center={10,12.7,13};eye=center+V{-55,31,180};span=126;}
  Camera cam(eye,center,W,H,W*sqrtf(dot(eye-center,eye-center))/span);
- V light=norm({.78f,.99f,-.65f}); Camera sun(center+light*170,center,S,S,S/99.f,true);
+ V light=norm({.78f,.99f,mode=="front"?.65f:-.65f}); Camera sun(center+light*170,center,S,S,S/99.f,true);
  Tri t;
  while(fread(&t,sizeof(Tri),1,stdin)==1){
   int id=faces.size();V n=norm(cross(t.b-t.a,t.c-t.a));if(dot(n,eye-t.a)<0)n=n*-1;

@@ -10,16 +10,17 @@ if(!fs.existsSync(here+'/sketch-bin')||fs.statSync(here+'/sketch-bin').mtimeMs<f
  const g=spawnSync('g++',['-O3','-ffast-math','-march=native',here+'/sketch.cpp','-o',here+'/sketch-bin',process.env.WEBP_LINK||'-lwebp'],{stdio:'inherit'})
  if(g.status)throw Error('Compile failed')
 }
-const mode=process.argv[2]==='upper'?'cut':'rear'
-const dir=path.resolve(here,'../previews',mode==='cut'?'upper':'yard')
-const studies=designs.map(({id,options})=>({id,...options}))
+const mode=process.argv[2]==='upper'?'cut':process.argv[2]==='front'?'front':'rear'
+const dir=path.resolve(here,'../previews',mode==='cut'?'upper':mode==='front'?'front':'yard')
+const studies=designs.filter(s=>process.argv[3]!=='new'||s.options.form!=='original').filter(s=>!process.argv[4]||process.argv[4].split(',').includes(s.id)).map(({id,options})=>({id,...options}))
 fs.mkdirSync(dir,{recursive:true})
 const tasks=new Set()
 for (const m of studies){
  const opt={beds:2,deck:14,wrap:8,projection:12,finish:'warm',roof:'shed',wood:'cedar',furn:true,kitchenette:'wall',...m}
- const scene=build(layout(opt),opt,mode==='cut'?1:-1),tris=geometryForCPU(scene)
+ const data=layout(opt), scene=build(data,opt,mode==='cut'?1:-1),tris=geometryForCPU(scene)
  if(!tris.every(isFinite))throw Error('Nonfinite triangle')
- const p=spawn(here+'/sketch-bin',[path.join(dir,m.id+'.webp'),mode],{stdio:['pipe','inherit','inherit']})
+ const b=data.outdoor.bounds, params=b?[b.x1,b.z1,b.x2,b.z2,data.outdoor.side==="left"?-1:1].map(String):[]
+ const p=spawn(here+'/sketch-bin',[path.join(dir,m.id+'.webp'),mode,...params],{stdio:['pipe','inherit','inherit']})
  let task=new Promise((res,rej)=>{p.on('error',rej);p.on('exit',code=>code?rej(Error('render failed '+code)):res())})
  tasks.add(task);task.then(()=>tasks.delete(task))
  p.stdin.end(Buffer.from(tris.buffer))

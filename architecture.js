@@ -1,9 +1,12 @@
+import {arrival} from './front.js?v=3'
+import {gardenStairs} from './stairs.js?v=3'
+import {ceiling,roofStudy} from './roofs.js?v=3'
 import * as T from './vendor/three.module.min.js'
 import {furnish} from './furnish.js'
 import {shadeStructure} from './shade.js?v=2'
-import {garden} from './garden.js?v=2'
+import {garden} from './garden.js?v=3'
 import {dining} from './dining.js?v=2'
-import {levelY as Y,site} from './house.js?v=2'
+import {levelY as Y,site} from './house.js?v=3'
 const v=(x,y,z)=>new T.Vector3(x,y,z),boxGeo=new T.BoxGeometry()
 const paint=new Map()
 function mat(color){
@@ -72,7 +75,7 @@ function texture(kind) {
 }
 let maps
 export function build(data,opt,level){
- const all=level===-1,cut=!all&&!opt.full, projection=opt.projection??12
+ const modern=data.outdoor.modern,all=level===-1,cut=!all&&!opt.full, projection=opt.projection??12
  const yard=-20-projection, ridge=20.55
  const high=(x,z)=>{
   const dx=Math.abs(x-ridge)
@@ -166,6 +169,7 @@ export function build(data,opt,level){
  }
  // Guard posts, fine infill and a timber cap follow each slope.
  function rail(x,y,z,X,U,Z){
+  if(opt.solar)return
   const dx=X-x,dz=Z-z,dy=U-y,n=Math.ceil(Math.hypot(dx,dz)/5.3)
   for(let i=0;i<=n;i++)b(x+dx*i/n,y+dy*i/n+1.69,z+dz*i/n,.14,3.4,.14,iron)
   if(z< -19&&opt.rail==='glass'){
@@ -182,7 +186,7 @@ export function build(data,opt,level){
   beam(x,y+3.42,z,X,U+3.42,Z,.21,.17,timber)
  }
  if(active(1))for(const [x,z,X,Z] of data.outdoor.rails)rail(x,Y,z,X,Y,Z)
- if(level===0)b(41.5,Y-.46,-22.5,7,.91,5,timber)
+ if(!modern&&level===0)b(41.5,Y-.46,-22.5,7,.91,5,timber)
  if(active(0)){
   const post=(x,z,d)=>{
    let h=cut?3.6:10.59
@@ -190,24 +194,37 @@ export function build(data,opt,level){
    b(x,.155,z,d+.17,.31,d+.17,stone)
   }
   for(let [x,z] of data.outdoor.posts)post(x,z,.46)
-  for(let x of [38.3,44.7])for(let z of [-20.35,-24.65])post(x,z,.38)
+  if(!modern)for(let x of [38.3,44.7])for(let z of [-20.35,-24.65])post(x,z,.38)
  }
  if(all){
   // Projecting dining floor and the deck read as one cedar-lined canopy below.
   for(const [x,z,X,Z] of data.outdoor.rails){
-   if(x>=38&&X>=38)continue
+   if(!modern&&x>=38&&X>=38)continue
    const a=(x+X)/2,c=(z+Z)/2
    b(a,10.33,c,Math.max(.27,Math.abs(x-X)),.59,Math.max(.27,Math.abs(z-Z)),iron)
    b(a,11.02,c,Math.max(.12,Math.abs(x-X)),.48,Math.max(.12,Math.abs(z-Z)),timber)
   }
+  if(modern){
+   for(const v of data.outdoor.volumes){
+    if(v.z1>=-20)continue
+    const a=(v.x1+v.x2)/2,w=v.x2-v.x1,d=-20-v.z1,z=v.z1+d/2
+    b(a,10.5,z,w,.2,d,timber)
+    b(a,10.11,v.z1+.4,w,.69,.55,iron)
+    for(let x=v.x1+.45;x<=v.x2;x+=3.72)b(x,10.18,z,.31,.48,d,timber)
+   }
+  }else{
   b(10,10.5,yard+projection/2,16,.2,projection,timber)
   b(10,10.11,yard+.4,16,.69,.55,iron)
   for(let x of [2.4,6.2,10,13.8,17.6])b(x,10.16,yard+projection/2,.36,.49,projection,timber)
  }
+ }
+ if(modern)gardenStairs({data,opt,all,level,b,beam,rail,face,iron,timber,stone,glass})
+ else{
  for(let j=0;j<20;j++)b(41.5,-.55+(Y+.55)*(j+1)/21-.105,-42.55+.9*j,6.96,.21,.92,timber)
  for(let x of [38.16,44.84]){
   beam(x,-.65,-43,x,Y-.47,-25,.25,.63,iron)
   rail(x,-.22,-43,x,Y,-25)
+ }
  }
  for(let j=0;j<10;j++){
   b(5.68,(j+1)*Y/20-.11,-3.55+j*.9,3.9,.22,.93,timber)
@@ -221,7 +238,7 @@ export function build(data,opt,level){
   const bulb=finish('light',0xffeac8,null,{emissive:0xffcb79,emissiveIntensity:1.8})
   function pendant(x,z,y,hang,w){
    for(let i of [-1,1]){
-    let u=x+w*i*.37,d=hang??(high(u,z)-.32-y)
+    let u=x+w*i*.37,d=hang??(modern?ceiling(data,u,z)+.04-y:high(u,z)-.32-y)
     b(u,y+d/2,z,.045,d,.045,iron)
     b(u,y+d-.08,z,.3,.13,.3,iron)
    }
@@ -232,27 +249,27 @@ export function build(data,opt,level){
    const table=data.furniture.find(m=>m.l===1&&m.kind==='dining')
    if(table)pendant(table.x,table.z,17.9,null,7.45)
    pendant(9.7,-12,6.1,4.68,7.85);pendant(26,-11.5,7.2,3.6,7.7)
-   for(let x of [4.3,8.1,11.9,15.7])b(x,10.355,yard+projection*.55,.38,.11,.38,bulb)
-   const bar=data.furniture.find(m=>m.l===1&&m.kind==='counter'&&m.rot===90)
+   if(!modern)for(let x of [4.3,8.1,11.9,15.7])b(x,10.355,yard+projection*.55,.38,.11,.38,bulb)
+   const bar=data.furniture.find(m=>m.l===1&&m.kind==='counter'&&Math.abs(m.rot)===90)
    if(bar){
-    const {x,z,w}=bar, end=z-w/2
+    const {x,z,w}=bar, sign=bar.rot/90, end=z-w/2
     // Shallow shelves above the sink, with ceramics and a small coffee station.
     for(let k of [16.65,18.12]){
-     b(x-.69,k,z,1.08,.15,w-.14,timber)
-     b(x-.34,k-.09,z,.075,.04,w-.33,bulb)
+     b(x-.69*sign,k,z,1.08,.15,w-.14,timber)
+     b(x-.34*sign,k-.09,z,.075,.04,w-.33,bulb)
      const count=Math.floor(w/1.08)
      for(let i=0;i<count;i++){
       if(i%4===1)continue
       let u=end+(i+.7)*w/count,h=.43+.10*((i+Math.floor(k))%4)
-      mesh(new T.CylinderGeometry(.224,.249,h,10),i%3===1?ivory:i%3===2?iron:0x809373,x-.57,k+.075+h*.5,u)
-      mesh(new T.CylinderGeometry(.224,.224,.06,10),0xbe905d,x-.57,k+.1+h,u)
+      mesh(new T.CylinderGeometry(.224,.249,h,10),i%3===1?ivory:i%3===2?iron:0x809373,x-.57*sign,k+.075+h*.5,u)
+      mesh(new T.CylinderGeometry(.224,.224,.06,10),0xbe905d,x-.57*sign,k+.1+h,u)
      }
     }
     let c=end+.88
-    b(x-.25,15.18,c,1.22,1.29,1.16,iron)
-    b(x+.42,15.54,c,.35,.44,1.11,0xc0bbb2)
-    b(x+.42,14.64,c,.54,.12,1.12,0xbab8b2)
-    for(let i of [-1,1])mesh(new T.CylinderGeometry(.175,.144,.32,10),ivory,x+.48,14.86,c+i*.24)
+    b(x-.25*sign,15.18,c,1.22,1.29,1.16,iron)
+    b(x+.42*sign,15.54,c,.35,.44,1.11,0xc0bbb2)
+    b(x+.42*sign,14.64,c,.54,.12,1.12,0xbab8b2)
+    for(let i of [-1,1])mesh(new T.CylinderGeometry(.175,.144,.32,10),ivory,x+.48*sign,14.86,c+i*.24)
    }
    for(let x of [30.8,32.4]) b(x,5.96,-3.8,1.57,3.8,1.26,timber)
   }
@@ -262,10 +279,15 @@ export function build(data,opt,level){
   }
   // Close partition tops at the upper bedroom and bath ceilings.
   b(24.6,20.99,5.68,25.15,.32,11.36,plaster)
+  if(modern){
+   const {x1,x2,z1,z2}=data.rooms.find(r=>r.id==='upperbath')
+   b((x1+x2)/2,21.93,(z1+z2)/2,x2-x1+.34,.28,z2-z1+.34,plaster)
+  }else{
   b(33.25,21.89,-8,8.58,.28,8.4,plaster)
   b(29,22.58,-8,.42,1.24,8.42,plaster)
   b(33.4,22.9,-12,9.19,1.9,.42,plaster)
   b(34,21.43,-4,7.22,.97,.42,plaster)
+  }
   // Pitched roof skins, seamed metal, fascias and cedar soffits.
   const panel=(p,q,s,r)=>{
    face([p,q,s,r],metal);let down=[p,q,s,r].map(([x,y,z])=>[x,y-.36,z])
@@ -311,12 +333,17 @@ export function build(data,opt,level){
   b(23.5,10.42,15.9,29,.24,8.2,plaster)
   panel([9,11,21.7],[38.7,11,21.7],[38.7,12.6,11.5],[9,12.6,11.5])
   for(let x=9;x<39;x+=1.3)seam(x,11,21.7,x,12.6,11.5)
+  if(modern)arrival({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb})
+  else{
   // Slim projecting entry frame
   b(3,11.06,18.5,14,.6,8.7,metal)
   for(let x of [-3.4,9.4]){
    b(x,5.35,21.15,1.45,10.7,1.9,stone);b(x,5.8,22.14,.31,2.8,.18,iron)
    b(x,5.8,22.25,.24,2.54,.09,0xffdc98)
   }
+  }
+  if(modern)roofStudy({data,opt,b,beam,face,panel,seam,timber,metal,iron,ivory,stone,glass,rib})
+  else{
   // Both roof arms share a single profile. Split at the ridge and at the
   // inside corner so every face stays planar, including the butterfly valley.
   const canopy=yard-4, split=21.6
@@ -371,8 +398,9 @@ export function build(data,opt,level){
    b(x,Y+h/2,z,.65,h,.66,timber)
   }
  }
- if(all)shadeStructure(data,opt,b,{timber,ivory,stone,iron})
+ }
+ if(all&&!modern)shadeStructure(data,opt,b,{timber,ivory,stone,iron})
  let out=batch(group)
- if(all){let ground=garden(T,site);for(let m of ground.children)m.name='Garden';out.add(ground)}
+ if(all&&!opt.solar){let ground=garden(T,{...site,open:modern});for(let m of ground.children)m.name='Garden';out.add(ground)}
  return out
 }

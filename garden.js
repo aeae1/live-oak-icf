@@ -1,8 +1,8 @@
 // Landscape in model feet. All assets are deterministic and pre-batched by finish.
-export function garden(T,{xmin=-42, xmax=38, front=20, back=-20, entryX=0, garage=null}={}) {
+export function garden(T,{xmin=-42, xmax=38, front=20, back=-20, entryX=0, garage=null,open=false}={}) {
   const group=new T.Group(); group.name='Live oak garden';
   const G=-.55, pi=Math.PI, tau=2*pi, {sin,cos,max,min,abs}=Math;
-  const west=xmin-21, east=max(xmax+20,garage?garage.x2+17:0), north=back-34, south=max(front,garage?garage.z2:front)+15;
+  const west=xmin-21, east=max(xmax+20,garage?garage.x2+17:0), north=back-(open?54:34), south=max(front,garage?garage.z2:front)+15;
   let seed=475501;
   function random(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; }
   const range=(a,b)=>a+(b-a)*random();
@@ -177,13 +177,13 @@ export function garden(T,{xmin=-42, xmax=38, front=20, back=-20, entryX=0, garag
   strip(right,front+.18,1,0,(garage?min(garage.x1,xmax):xmax+1)-right,4.7,0,1);
   if(garage) strip(garage.x1+.2,garage.z2+.16,1,0,garage.x2-garage.x1-.6,4.6,0,1);
   strip(xmin-.21,back-.2,0,1,front-back-.2,4.15,-1,0);
-  strip(xmin-1,back-.13,1,0,-xmin-5,4.6,0,-1);
-  strip(xmax+7.6,back-27,0,1,18,4.9,1,0);
+  strip(xmin-1,back-.13,1,0,-xmin-(open?12:5),4.6,0,-1);
+  strip(xmax+(open?32:7.6),back-27,0,1,18,4.9,1,0);
   tree(xmin-11,back+6,1.04,.3);
-  tree(max(xmax+13,garage?garage.x2-4:0),min(back-8,garage?garage.z1-10:back-8),.91,1.91);
+  tree(open?74:max(xmax+13,garage?garage.x2-4:0),open?-12:min(back-8,garage?garage.z1-10:back-8),.91,1.91);
   tree(xmin-11,front+3,.66,2.6);
   strip(xmin-16,back-1,0,1,front-back+10,5.35,1,0);
-  for(const [x,z,s] of [[xmin-7,back-3,1.65],[xmin-9,front+6,1.55],[xmin-5,front+4,1.1],[xmax+10,back-14,1.2]]){
+  for(const [x,z,s] of [[xmin-7,back-3,1.65],[xmin-9,front+6,1.55],[xmin-5,front+4,1.1],[xmax+(open?32:10),back-14,1.2]]){
     const p=[x,G,z];boulder(p,s);grass(radial(p,2.1,1.4*s),.91,true);agave(radial(p,.47,s*1.44),1.05);
   }
   for(const [color,data] of batches) {

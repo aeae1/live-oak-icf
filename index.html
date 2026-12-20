@@ -4,7 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Live Oak House · ICF design studio</title>
 <meta name="theme-color" content="#f8f8f4">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="gallery.css?v=3">
+<link rel="stylesheet" href="compass.css?v=3">
 </head>
 <body>
 <header>
@@ -14,33 +16,39 @@
 </header>
 <section id="gallery" hidden aria-label="Design gallery">
  <div class="galleryTop">
-  <div class="shelf"><div><h2>Patio studies</h2><p>Open a study in 3D or heart a few to compare.</p></div>
-   <div class="switch dark" id="angle"><button class="active" data-angle="yard">From the yard</button><button data-angle="upper">Upstairs</button></div>
+  <div class="shelf"><div><h2>House studies</h2><p>North front · South yard · Tap a study to explore in 3D.</p></div>
+   <div class="switch dark" id="angle"><button class="active" data-angle="yard">Yard</button><button data-angle="front">Front</button><button data-angle="upper">Upstairs</button></div>
   </div>
   <div class="filters"><div id="filterRow"></div>
    <div class="picks"><button class="border" id="shortlist"><i data-i="heart"></i>Favorites <span id="favCount">0</span></button><button id="sendList" class="action">Copy favorites</button></div>
   </div>
  </div>
  <div id="cards"></div>
- <div id="empty" hidden><h3>No matching studies</h3><p>Tap a heart on a study to add it to your favorites.</p><button id="showAll" class="border">Show all 48</button></div>
+ <div id="empty" hidden><h3>No matching studies</h3><p>Tap a heart on a study to add it to your favorites.</p><button id="showAll" class="border">Show all 73</button></div>
 </section>
 <main id="stage">
  <div id="scene" class="view"></div>
  <div id="drawing" class="view" hidden></div>
- <div id="photo" class="view" hidden><img loading="lazy" src="yard.png?v=2" alt="Backyard design study showing a wraparound terrace, corner dining room, the stair to the upper terrace, and the gabled living room" draggable="false"><div class="caption">Patio study <span>Illustrative rendering · Model edits appear in 3D and plans</span></div></div>
- <button id="status" title="Rendering settings"><i data-i="sun"></i><span id="quality">Preview</span><i data-i="adjust"></i></button><div id="pins"></div>
+ <div id="photo" class="view" hidden><img loading="lazy" data-src="yard.png?v=2" alt="Backyard design study showing a wraparound terrace, corner dining room, the stair to the upper terrace, and the gabled living room" draggable="false"><div class="caption">Patio study <span>Illustrative rendering · Model edits appear in 3D and plans</span></div></div>
+ <button id="status" title="Render this view"><i data-i="camera"></i><span id="quality">Render</span></button><div id="pins"></div>
  <div id="level" class="floating switch"><button data-floor="-1">Exterior</button><button data-floor="0">Main floor</button><button data-floor="1">Upstairs</button></div>
  <button id="options" aria-label="Design options" class="floating"><i data-i="adjust"></i><span>Design options</span></button>
  <div id="preview" class="floating" hidden><button id="backIdeas" title="Return to ideas">‹ Ideas</button><strong id="studyNum"></strong><button id="heartStudy" aria-label="Favorite this study" data-i="heart"></button><button id="keepStudy" class="action">Keep</button><button id="leaveStudy">Revert</button></div>
  <section id="hint" hidden><i data-i="pin"></i><span>Tap anywhere to add a note</span><button aria-label="Cancel" data-cancel><i data-i="close"></i></button></section>
  <div id="zoom" class="floating"><button title="Zoom in" aria-label="Zoom in" id="plus"><i data-i="plus"></i></button><button id="minus" title="Zoom out" aria-label="Zoom out"><i data-i="minus"></i></button><hr><button id="fit" title="Reset view" aria-label="Reset view"><i data-i="fit"></i></button><button id="help" title="How to use the viewer" aria-label="How to use the viewer"><i data-i="help"></i></button></div>
+ <div id="sunbox" class="floating" hidden>
+  <div class="sunhead"><strong id="sunpercent"></strong><span id="litarea"></span></div>
+  <div class="switch dark" id="sunangles"><button data-az="90">East</button><button data-az="180">South</button><button data-az="270">West</button></div>
+  <div class="sunkey"><b>Direct</b><b>Shade</b><span id="height"></span></div>
+  <small>House shadows only</small>
+ </div>
  <div id="bottom"><div id="cameras" class="floating switch"></div><div id="guide">Drag to orbit <em>·</em> Scroll to zoom <em>·</em> Right-drag to pan</div></div>
- <div id="loading"><div></div>Building the model…</div>
+ <div id="loading"><img id="poster" hidden alt=""><div></div><span>Opening 3D model…</span></div>
 </main>
-<footer><div><i data-i="area"></i><strong id="gross">4,484 ft²</strong> <span>Gross house area</span></div><div class="meta">Main 3,140 <em>·</em> Upper <span id="upperArea">1,344</span> <em>·</em> Garage 936 <em>·</em> Deck <span id="deckarea">456</span> ft²</div><div class="stamp">Schematic design <em>·</em> Rev 02</div></footer>
+<footer><div><i data-i="area"></i><strong id="gross">4,484 ft²</strong> <span>Gross house area</span></div><div class="meta">Main 3,140 <em>·</em> Upper <span id="upperArea">1,344</span> <em>·</em> Garage 936 <em>·</em> Deck <span id="deckarea">456</span> ft²</div><div class="stamp">Schematic design <em>·</em> <span id="rev">Rev 03</span></div></footer>
 <div id="gfoot" hidden><span id="tally"></span><span>Favorites stay in this browser</span></div>
 <aside id="panel" hidden><div class="panelHead"><h2 id="ptitle"></h2><button id="close" aria-label="Close"><i data-i="close"></i></button></div><div id="content"></div></aside>
 <div id="toast" hidden role="status"></div>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

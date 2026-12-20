@@ -1,12 +1,14 @@
+import {forms,profiles} from './forms.js?v=3'
+import {stats} from './stats.js?v=3'
 // Stable IDs for lightweight gallery previews and full project links.
 export const roofs={shed:'Shed',gable:'Gable',flat:'Flat',butterfly:'Butterfly'}
 export const shades={open:'Open deck',arbor:'Lounge pergola',screen:'Timber screen',porch:'Covered wrap'}
 export const kitchens={wall:'Wall run',island:'Island',peninsula:'Peninsula'}
 export const guards={cable:'Cable',glass:'Glass',picket:'Picket'}
-export const studies=Array.from({length:48},(_,i)=>{
+const originals=Array.from({length:48},(_,i)=>{
  const r=i%4, group=(i>>2)%4, s=(group+r)%4, t=Math.floor(i/16)
  const k=(t+r+group*2)%3, f=(group+t*2)%3
- const options={
+ const options={form:'original',profile:'',
   roof:Object.keys(roofs)[r],shade:Object.keys(shades)[s],
   projection:[12,8,10][(t+group+r*2)%3],wrap:[8,10,6][(t*2+r+group)%3],
   deck:[14,18,12,20][(group+t*3+r)%4],
@@ -15,7 +17,11 @@ export const studies=Array.from({length:48},(_,i)=>{
  }
  return {id:String(i+1).padStart(2,'0'),options}
 })
+export const studies=[...Object.values(forms).sort((a,b)=>a.id.localeCompare(b.id)).map(f=>({
+ id:f.id,stair:f.stair,width:f.heads[0][2],options:{...originals[0].options,form:f.id,profile:f.profile,kitchenette:f.kitchenette,rail:f.rail,wood:['50','54','57','60','63','66','69','70'].includes(f.id)?'walnut':'cedar',finish:['55','60','64','65'].includes(f.id)?'sand':'warm'}
+})),...originals].map(s=>({...s,...stats[s.id]}))
 export const studyFor=opt=>studies.find(s=>Object.entries(s.options).every(([k,v])=>opt[k]===v))
 export function summary({id,options:o}){
+ if(o.form!=='original')return '#'+id+' · '+profiles[o.profile]+', '+forms[id].stair.toLowerCase()+' stairs, '+kitchens[o.kitchenette].toLowerCase()+', '+o.rail+' rail'
  return '#'+id+' · '+roofs[o.roof]+' roof, '+shades[o.shade].toLowerCase()+', '+o.projection+' ft projection, '+o.wrap+' ft wrap, '+o.deck+' ft lounge deck, '+kitchens[o.kitchenette].toLowerCase()+', '+o.rail+' rail, '+o.wood+', '+(o.finish==='warm'?'ivory':o.finish)
 }

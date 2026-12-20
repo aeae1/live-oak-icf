@@ -1,177 +1,323 @@
 import * as T from './vendor/three.module.min.js'
 import {OrbitControls} from './vendor/OrbitControls.js'
-import {build} from './architecture.js?v=2'
-export function viewer(el,onMove,status) {
+import {build} from './architecture.js?v=3'
+
+// Prepare the sky only once per change of tree distance. Reading the narrow
+// edge strips avoids a readback of the entire panorama during startup.
+function woodland(img,trees,compact){
+ const near=trees==='near',far=trees==='far',cols=near?1:far?3:2
+ const c=document.createElement('canvas'),w=c.width=near?img.width:compact?1920:3072,h=c.height=w/2
+ const g=c.getContext('2d',{willReadFrequently:true})
+ const start=Math.round(img.height*(near?.09:.37)),end=Math.round(img.height*.60)
+ const top=Math.round(h*(near?.28:far?.472:.447)),bottom=Math.round(h*(near?.6:far?.54:.557))
+ const span=w/cols
+ g.drawImage(img,0,0,img.width,start,0,0,w,top)
+ for(let j=0;j<cols;j++){
+  g.drawImage(img,0,start,img.width,end-start,j*span,top,span,bottom-top)
+  g.drawImage(img,0,end,img.width,img.height-end,j*span,bottom,span,h-bottom)
+ }
+ const blend=Math.ceil(w/40)
+ if(cols>1){
+  for(let y=0;y<blend;y++){
+   const f=y/blend
+   g.globalAlpha=f*f*(3-2*f)
+   for(let j=0;j<cols;j++)g.drawImage(img,0,start*(top-blend+y)/top,img.width,start/top,j*span,top-blend+y,span,1)
+  }
+  g.globalAlpha=1
+ }
+ const n=Math.ceil(w/180)
+ for(let j=0;j<cols;j++){
+  const x=j*span,y=j===0?0:top-blend,r=(x||w)-n
+  const a=g.getImageData(x,y,n,h-y),b=g.getImageData(r,y,n,h-y)
+  for(let k=0;k<h-y;k++)for(let u=0;u<n;u++){
+   const alpha=.5*(1-u/n)**2,i=(k*n+u)*4,m=(k*n+n-u-1)*4
+   for(let q=0;q<3;q++){
+    const diff=(a.data[i+q]-b.data[m+q])*alpha
+    a.data[i+q]-=diff;b.data[m+q]+=diff
+   }
+  }
+  g.putImageData(a,x,y);g.putImageData(b,r,y)
+ }
+ const map=new T.CanvasTexture(c)
+ map.colorSpace=T.SRGBColorSpace;map.mapping=T.EquirectangularReflectionMapping;map.wrapS=T.RepeatWrapping
+ return map
+}
+
+// A separate HUD stays sharp even when the preview uses fewer pixels.
+function compass(el){
+ const rose=document.createElement('div')
+ rose.id='compass'
+ rose.setAttribute('role','img')
+ const ticks=Array.from({length:24},(_,i)=>
+  `<path transform="rotate(${i*15})" d="M0 -25v${i%3?2.2:4.5}"/>`).join('')
+ const letters=[['N',0,-35],['E',35,0],['S',0,35],['W',-35,0]]
+ rose.innerHTML=`<svg viewBox="-46 -46 92 92" aria-hidden="true">
+  <g class="dial">
+   <circle r="25" fill="none" stroke="#93a79d" stroke-width=".8"/>
+   <g stroke="#84968c" stroke-width="1.2">${ticks}</g>
+   <path fill="#92aa9f" d="M-20 0 0-4 20 0 0 4Z"/>
+   <path fill="#244c41" d="M-5.8 0 0 21 5.8 0Z"/>
+   <path fill="#577b70" d="M-5.8 0 0 21V0Z"/>
+   <path fill="#b84025" d="M-5.8 0 0-23 5.8 0Z"/>
+   <path fill="#ed7046" d="M-5.8 0 0-23V0Z"/>
+   <circle r="3.1" fill="#244c41" stroke="#fff" stroke-width="1.6"/>
+   ${letters.map(([letter,x,y])=>`<g transform="translate(${x} ${y})"><text class="${letter}" text-anchor="middle" dy=".35em">${letter}</text></g>`).join('')}
+  </g>
+ </svg>`
+ el.append(rose)
+ const dial=rose.querySelector('.dial'),labels=rose.querySelectorAll('text')
+ let last
+ return camera=>{
+  // Screen-right stays horizontal even when looking straight down. With
+  // north along +Z and east along -X this gives clockwise camera heading.
+  const m=camera.matrixWorld.elements
+  const heading=Math.round(Math.atan2(-m[2],-m[0])*1800/Math.PI)/10
+  if(last===heading)return
+  last=heading
+  dial.setAttribute('transform',`rotate(${-heading})`)
+  for(const label of labels)label.setAttribute('transform',`rotate(${heading})`)
+  rose.setAttribute('aria-label',`Compass, facing ${(Math.round(heading)+360)%360}° clockwise from north`)
+ }
+}
+
+export function viewer(el,onMove,status,firstFrame=()=>{}){
+ const compact=matchMedia('(pointer: coarse)').matches
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:false,powerPreference:'high-performance'})
- const canvas=renderer.domElement;el.append(canvas)
- const composite=document.createElement('canvas');composite.style='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';el.append(composite)
- const ctx=composite.getContext('2d')
+ const canvas=renderer.domElement
+ canvas.style.width='100%';canvas.style.height='100%';el.append(canvas)
+ const composite=document.createElement('canvas')
+ composite.style='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+ composite.hidden=true;el.append(composite)
+ const orient=compass(el)
  const gl=renderer.getContext(),gpu=gl.getExtension('WEBGL_debug_renderer_info')
- let software=gpu&&/llvmpipe|swiftshader|software/i.test(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL))
- let capable=renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float')&&renderer.extensions.has('OES_texture_float_linear')
- let usePT=capable&&!software,bench=false,slow=false
- try{if(sessionStorage.getItem('oakGPUFailed')){usePT=false;capable=false;software=true}}catch{}
+ let software=!!gpu&&/llvmpipe|swiftshader|software/i.test(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL))
+ try{if(sessionStorage.getItem('oakGPUFailed'))software=true}catch{}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.18,1100),controls=new OrbitControls(camera,canvas)
  const point=new T.Vector3(),sun=new T.DirectionalLight(0xffead2,2.55),ambient=new T.HemisphereLight(0xfffdf9,0xded7cc,1.75)
  const paper=new T.Color(0xf0f1ed)
  scene.background=paper;scene.add(sun,ambient)
  const lawn=new T.Mesh(new T.CircleGeometry(152,84),new T.MeshStandardMaterial({color:0xb5bd94,roughness:.98}))
- lawn.rotation.x=-Math.PI/2;lawn.position.set(8,-.57,-3);lawn.receiveShadow=true;lawn.name='Garden';lawn.visible=false;scene.add(lawn)
- let forest,requested=null
+ lawn.rotation.x=-Math.PI/2;lawn.position.set(8,-.64,-3);lawn.receiveShadow=true;lawn.name='Garden';lawn.visible=false;scene.add(lawn)
+ sun.castShadow=true;sun.shadow.mapSize.setScalar(compact||software?1024:2048);sun.shadow.normalBias=.038;sun.shadow.bias=-.00017
+ Object.assign(sun.shadow.camera,{top:90,bottom:-90,left:-94,right:94,near:1,far:340});sun.shadow.camera.updateProjectionMatrix()
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=software?T.PCFShadowMap:T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08
+ controls.enableDamping=false;controls.screenSpacePanning=true;controls.maxPolarAngle=Math.PI*.5;controls.minDistance=.8;controls.maxDistance=700;controls.zoomSpeed=1.3
+ const sunBase=new T.Vector3()
+ let active=false,lost=false,layer=-1,w=1,h=1,preset='Yard'
+ let model,outdoor,overlay,opts={},stopCPU,forest,requested,skyTask
+ let ticket=0,rendering=false,finished=false,pending=false,dragging=false,moving=false
+ let fence=null,bufferScale=0,releaseTimer,first=true,waiting=false
+ const retired=[]
  function surroundings(){
   const outside=layer===-1&&opts.sky!==false
   lawn.visible=outside
   const trees=opts.trees||'clearing'
   if(outside&&requested!==trees){
    requested=trees
-   new T.ImageLoader().load(new URL(trees==='near'?'./sky.webp':'./clearing.webp',import.meta.url).href,img=>{
+   const url=new URL(trees==='near'?'./sky.webp':'./clearing.webp',import.meta.url)
+   skyTask=new T.ImageLoader().loadAsync(url.href).then(async img=>{
+    // Let the initial model frame reach the display before painting the sky.
+    await new Promise(resolve=>requestAnimationFrame(resolve))
     if(requested!==trees)return
-    // Blend the two sides of the panorama and bring the tree line into the
-    // exterior field of view. The same canvas is sampled by both tracers.
-    const near=trees==='near',far=trees==='far',cols=near?1:far?3:2
-    const c=document.createElement('canvas'),w=c.width=cols===1?img.width:3072,h=c.height=w/2,g=c.getContext('2d')
-    const start=Math.round(img.height*(near?.09:.37)),end=Math.round(img.height*.60)
-    const top=Math.round(h*(near?.28:far?.472:.447)),bottom=Math.round(h*(near?.6:far?.54:.557))
-    // Preserve the scale of the canopy horizontally as the forest recedes.
-    // Draw just the treeline in repeats, keeping the sky and clouds continuous.
-    const span=w/cols
-    g.drawImage(img,0,0,img.width,start,0,0,w,top)
-    for(let j=0;j<cols;j++){
-     g.drawImage(img,0,start,img.width,end-start,j*span,top,span,bottom-top)
-     g.drawImage(img,0,end,img.width,img.height-end,j*span,bottom,span,h-bottom)
+    const next=woodland(img,trees,compact||software)
+    forest?.dispose();forest=next
+    if(layer===-1&&opts.sky!==false){
+     scene.background=forest
+     if(!rendering)requestPreview()
     }
-    if(cols>1){
-     // Crossfade the continuous cloud layer into the woodland's sky.
-     const blend=80
-     for(let y=0;y<blend;y++){
-      const f=y/blend
-      g.globalAlpha=f*f*(3-2*f)
-      for(let j=0;j<cols;j++)g.drawImage(img,0,start*(top-blend+y)/top,img.width,start/top,j*span,top-blend+y,span,1)
-     }
-     g.globalAlpha=1
-    }
-    const rgba=g.getImageData(0,0,w,h),p=rgba.data
-    for(let j=0;j<cols;j++)for(let y=j===0?0:top-64;y<h;y++)for(let n=0;n<17;n++){
-     const t=.5*(1-n/17)**2,i=(y*w+j*span+n)*4,k=(y*w+((j+cols-1)%cols+1)*span-1-n)*4
-     for(let q=0;q<3;q++){const diff=(p[i+q]-p[k+q])*t;p[k+q]+=diff;p[i+q]-=diff}
-    }
-    g.putImageData(rgba,0,0)
-    forest?.dispose();forest=new T.CanvasTexture(c);forest.colorSpace=T.SRGBColorSpace
-    forest.mapping=T.EquirectangularReflectionMapping;forest.wrapS=T.RepeatWrapping
-    surroundings();dirty=true;refresh()
-   },undefined,()=>{if(requested===trees)requested=null})
+   }).catch(()=>{if(requested===trees)requested=null})
   }
   scene.background=outside&&forest?forest:paper
  }
- sun.castShadow=true;sun.shadow.mapSize.setScalar(software?1024:2048);sun.shadow.normalBias=.038;sun.shadow.bias=-.00017
- Object.assign(sun.shadow.camera,{top:82,bottom:-82,left:-87,right:87,near:1,far:320});sun.shadow.camera.updateProjectionMatrix()
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08
- controls.enableDamping=false;controls.screenSpacePanning=true;controls.maxPolarAngle=Math.PI*.5;controls.minDistance=.8;controls.maxDistance=490;controls.zoomSpeed=1.3
- const sunBase=new T.Vector3()
- let stopCPU=null,pending=false;let model,active=false,dirty=true,ticket=0,tracer,layer=-1,opts={},preset='Yard',w=1,h=1,lost=false
- function draw(){if(active&&!lost)renderer.render(scene,camera)}
- function refresh(){
-  const current=++ticket
-  if(stopCPU){stopCPU();stopCPU=null}
+ function release(group){
+  group.traverse(m=>{
+   m.geometry?.dispose()
+   if(Array.isArray(m.material))m.material.forEach(x=>x.dispose())
+   else m.material?.dispose()
+  })
+ }
+ function draw(){
   if(!active||lost)return
-  composite.hidden=true;composite.style.opacity=1;if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw();onMove()})}
-  if(opts.quality==='draft'){status('Preview');return}
-  status('Preview')
-  setTimeout(()=>{if(current===ticket)refine(current)},650)
+  renderer.render(scene,camera)
+  orient(camera)
+  if(first){first=false;firstFrame()}
+  // Keep the shared shader programs resident across variant and floor swaps.
+  while(retired.length)release(retired.pop())
  }
- function valid(t){return t===ticket&&active&&!lost&&!document.hidden}
- async function refine(t){
-  if(!valid(t))return
-  if(!bench&&!software){
-   bench=true
-   const sample=new Uint8Array(4),start=performance.now()
-   draw();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample)
-   slow=performance.now()-start>48
-   if(slow)usePT=false
+ function setBuffer(inMotion){
+  const pixels=inMotion?(software?240000:compact?390000:790000):(software?970000:compact?1250000:2350000)
+  const scale=Math.min(devicePixelRatio||1,software?1:2,Math.sqrt(pixels/(w*h)))
+  if(scale!==bufferScale||canvas.width!==Math.floor(w*scale)||canvas.height!==Math.floor(h*scale)){
+   renderer.setDrawingBufferSize(w,h,scale)
+   bufferScale=scale
   }
-  if(!usePT || (opts.cpu&&opts.quality==='cinema'))return fallback(t)
-  status('Preparing light…',true)
-  try{
-   if(!tracer){const {createTracer}=await import('./tracing/trace.js?v=2');if(!valid(t))return;tracer=createTracer(T,renderer)}
-   if(dirty){tracer.setScene(scene,camera);dirty=false}else tracer.reset(camera)
-   const max=opts.quality==='cinema'?192:matchMedia('(pointer: coarse)').matches?24:48
-   function tick(){
-    if(!valid(t))return
-    try{const s=tracer.render(),whole=Math.floor(s+.00001)
-     if(whole<max){status(whole?'Tracing · '+whole+' / '+max:'Tracing light…',true);requestAnimationFrame(tick)}
-     else status('Traced · '+max+' spp')
-    }catch(err){fall(err)}
-   }
-   requestAnimationFrame(tick)
-  }catch(err){fall(err)}
-  function fall(err){console.warn('Progressive soft shadows in use',err);try{tracer?.dispose()}catch{}tracer=null;usePT=false;capable=false;dirty=true;renderer.setRenderTarget(null);renderer.resetState();draw();fallback(t)}
  }
- async function fallback(t){
-  if(!valid(t))return
-  if(opts.quality!=='cinema')return refineSoft(t)
-  status('Preparing CPU…',true)
-  const fail=err=>{
-   console.warn('CPU tracing unavailable',err)
-   if(valid(t)){composite.style.opacity=1;refineSoft(t)}
+ // Submit at most one outstanding GPU frame. A zero-timeout fence poll never
+ // waits for the GPU and collapses many drag events into one current preview.
+ function ready(){
+  if(!fence)return true
+  if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return false
+  gl.deleteSync(fence);fence=null
+  return true
+ }
+ function markFrame(){
+  if(gl.fenceSync&&!lost){
+   fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+   gl.flush()
   }
-  try{
-   const {cpuRender}=await import('./tracing/cpu.js?v=2')
+ }
+ function renderPreview(){
+  pending=false
+  if(!active||lost||rendering||finished||document.hidden||!model)return
+  if(!ready())return requestPreview()
+  setBuffer(moving);draw();markFrame();onMove()
+ }
+ function requestPreview(){
+  if(active&&!waiting&&!pending&&!lost&&!rendering&&!finished){
+   pending=true;requestAnimationFrame(renderPreview)
+  }
+ }
+ function invalidate(){
+  ticket++
+  if(stopCPU){stopCPU();stopCPU=null}
+  const changed=rendering||finished
+  rendering=false;finished=false;composite.hidden=true;composite.style.opacity=1
+  if(changed)status('Preview',false)
+ }
+ function refresh(){
+  invalidate()
+  requestPreview()
+ }
+ function cancelRender(){if(rendering)refresh()}
+ function endMove(){
+  clearTimeout(releaseTimer)
+  // One native-resolution raster frame after the gesture. No tracing loop.
+  if(moving)releaseTimer=setTimeout(()=>{moving=false;requestPreview()},120)
+ }
+ function change(){
+  if(dragging){moving=true;clearTimeout(releaseTimer)}
+  refresh()
+ }
+ function valid(t){return t===ticket&&rendering&&active&&!lost&&!document.hidden}
+ function report(t,text,busy=false){
+  if(!valid(t))return
+  if(!busy){rendering=false;finished=true;stopCPU=null}
+  status(text,!!busy)
+ }
+ function renderNow(){
+  if(rendering){cancelRender();return}
+  if(!active||lost||!model||document.hidden||overlay)return
+  if(finished){refresh();return}
+  clearTimeout(releaseTimer);moving=false
+  invalidate()
+  rendering=true
+  const t=ticket
+  status('Preparing…',true)
+  // Render is the only entry point to the tracing modules. Let the progress
+  // and cancel controls paint first, even if the modules are already cached.
+  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
    if(!valid(t))return
-   stopCPU=cpuRender(scene,camera,sunBase,canvas,composite,status,()=>valid(t),fail)
+   if(layer===-1&&opts.sky!==false&&skyTask)await skyTask
+   function prepare(){
+    if(!valid(t))return
+    if(!ready())return requestAnimationFrame(prepare)
+    setBuffer(false);draw();onMove()
+    traceCPU(t)
+   }
+   prepare()
+  }))
+ }
+ async function traceCPU(t){
+  if(!valid(t))return
+  report(t,'Preparing CPU…',true)
+  const fail=err=>{
+   if(!valid(t))return
+   console.warn('CPU tracing unavailable',err)
+   refresh();status('Render unavailable',false)
+  }
+  try{
+   const {cpuRender}=await import('./tracing/cpu.js?v=3.1')
+   if(!valid(t))return
+   const stop=cpuRender(scene,camera,sunBase,canvas,composite,(s,b)=>report(t,s,b),()=>valid(t),fail,opts.samples)
+   if(valid(t))stopCPU=stop
+   else stop()
   }catch(e){fail(e)}
  }
- // Temporal supersampling, including soft sun shadows, for GPUs without float render targets.
- function refineSoft(t){
-  let n=0,N=(software||slow)?8:opts.quality==='cinema'?64:24
-  composite.width=canvas.width;composite.height=canvas.height
-  function tick(){
-   if(!valid(t))return
-   const r=Math.sqrt((n+.5)/N)*6.9,a=n*2.39996
-   sun.position.copy(sunBase);sun.position.x+=r*Math.cos(a);sun.position.z+=r*Math.sin(a)
-   camera.setViewOffset(canvas.width,canvas.height,Math.sin(1.73*n)*.45,Math.cos(2.31*n)*.45,canvas.width,canvas.height)
-   renderer.shadowMap.needsUpdate=true;draw()
-   ctx.globalAlpha=1/(n+1);ctx.drawImage(canvas,0,0)
-   composite.hidden=false;camera.clearViewOffset();sun.position.copy(sunBase);renderer.shadowMap.needsUpdate=true
-   n++;status(n===N?'Soft shadows · '+N+' spp':'Refining · '+n+' / '+N,n<N)
-   if(n<N)requestAnimationFrame(tick)
-  }
-  requestAnimationFrame(tick)
+ function sunOverlay(group){
+  if(overlay===group)return
+  if(overlay){scene.remove(overlay);release(overlay)}
+  overlay=group
+  if(group)scene.add(group)
+  refresh()
  }
  function update(data,o,l){
-  if(model){scene.remove(model);model.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})}
-  opts=o;layer=l;surroundings();model=build(data,opts,l);scene.add(model);dirty=true
-  lighting(o.sun)
+  invalidate()
+  if(overlay)sunOverlay(null)
+  const next=build(data,o,l)
+  if(model){scene.remove(model);retired.push(model)}
+  // If multiple inputs arrive before a paint only the previously rendered
+  // model needs to keep its resources alive.
+  while(retired.length>1)release(retired.pop())
+  opts=o;outdoor=data.outdoor;layer=l;model=next;scene.add(model)
+  surroundings();lighting(o.sun,o.elevation)
+  if(first&&!waiting&&renderer.compileAsync&&gl.getExtension('KHR_parallel_shader_compile')){
+   waiting=true
+   const resume=()=>{waiting=false;requestPreview()}
+   Promise.race([renderer.compileAsync(scene,camera),new Promise(resolve=>setTimeout(resolve,1400))]).then(resume,resume)
+  }
  }
- function backdrop(){surroundings();dirty=true;refresh()}
- function lighting(ang){
-  const a=ang*Math.PI/180
-  sunBase.set(Math.sin(a)*98,96,Math.cos(a)*98);sun.position.copy(sunBase);renderer.shadowMap.needsUpdate=true;dirty=true;refresh()
+ function backdrop(){surroundings();refresh()}
+ function lighting(ang=219,elevation=opts.elevation??45){
+  const a=ang*Math.PI/180,b=elevation*Math.PI/180,r=140*Math.cos(b)
+  sunBase.set(-Math.sin(a)*r,140*Math.sin(b),Math.cos(a)*r)
+  sun.position.copy(sunBase);renderer.shadowMap.needsUpdate=true;refresh()
  }
  function cameraAt(name){
   preset=name
-  let narrow=w/h<1, span,dir,center,alt
-  const z=-20-(opts.projection??12)
-  camera.fov=31;let isWalk=false
-  switch(name){
-   case 'Yard':span=136;dir=[.39,.104,-1];center=[9,9,-8];alt=58;break
+  let narrow=w/h<1,span,dir,center,alt,isWalk=false
+  const z=-20-(opts.projection??12),bounds=outdoor?.bounds,mirror=outdoor?.side==='left'?-1:1
+  const custom=outdoor?.cameras?.[name]
+  camera.fov=31
+  if(custom){
+   const {eye,target}=custom
+   center=target;dir=eye.map((n,i)=>n-target[i]);isWalk=true
+   camera.fov=narrow?91:68
+  }else switch(name){
+   case 'Yard':span=136;dir=[.39*mirror,.104,-1];center=[9,9,-8];alt=58;break
    case 'Front':span=143;dir=[-.32,.28,1];center=[11,4.6,5];alt=64;break
    case 'Drive':span=134;dir=[1,.52,.6];center=[18,5,1];alt=98;break
    case 'Aerial':span=148;dir=[-.35,1.32,.82];center=[10,5,-3];alt=114;break
-   case 'Deck':span=71;dir=[.59,.165,-1];center=[21,11,-26];alt=46;break
-   case 'Lawn':span=69;dir=[.45,-.075,-1];center=[21,11.6,-26];alt=40;break
+   case 'Deck':span=71;dir=[.59*mirror,.165,-1];center=[21,11,-26];alt=46;break
+   case 'Lawn':span=69;dir=[.45*mirror,-.075,-1];center=[21,11.6,-26];alt=40;break
    case 'Dining':camera.fov=narrow?91:68;center=[11.7,16.1,z+5.6];dir=[-5.3,.72,10.1];isWalk=true;break
    case 'Kitchenette':camera.fov=narrow?90:67;center=[5.9,15.9,z*.52];dir=[10.2,1.1,z*.48+2.05];isWalk=true;break
    case 'Lounge':camera.fov=narrow?84:66;center=[21.8,15.45,-12.8];dir=[11.8,1.48,-4.65];isWalk=true;break
+   case 'Terrace':camera.fov=narrow?90:70;center=[15,16.5,-25];dir=[9,.48,-7];isWalk=true;break
+   case 'Sun':span=51;dir=[0,1,-.0001];center=[22,11.5,-29];alt=35;break
    case 'Hearth':camera.fov=narrow?75:65;center=[-13,5.3,-12];dir=[12,.12,14];isWalk=true;break
    default:
     span=layer===1?55:124;alt=layer===1?69:95;center=layer===1?[23,11.5,-14.5]:[10,1,-5];dir=name==='Overhead'?[0,1,.001]:name==='Reverse'?[.24,1.6,-1]:[-.22,1.6,1]
   }
+  if(bounds&&!isWalk){
+   const {x1,x2,z1,z2}=bounds,cx=(x1+x2)/2,dx=x2-x1,dz=z2-z1
+   if(name==='Sun'){
+    span=dx+8;alt=16-z1;center=[cx,11.5,(z1-10)/2]
+   }else if(name==='Deck'||name==='Lawn'){
+    span=Math.max(70,dx+26+Math.max(0,-44-z1)*.43)
+    alt=Math.max(47,44+Math.max(0,-44-z1)*.36)
+    center=[cx,11,-26+(z1+43)*.38]
+   }else if(layer===1){
+    span=dx+(name==='Reverse'?20:13);alt=dz+15;center=[cx,11.5,(z1+z2)/2]
+   }else if(layer===0||name==='Aerial'){
+    center[2]=(z1+30)/2;alt=Math.max(alt,30-z1+18)
+   }
+  }
   controls.maxPolarAngle=isWalk?2.14:name==='Lawn'?1.69:Math.PI*.5
   controls.target.fromArray(center)
-  let vec=new T.Vector3().fromArray(dir)
+  const vec=new T.Vector3().fromArray(dir)
   if(!isWalk){
-   let d=Math.max(span/camera.aspect,alt*Math.max(1,h/(Math.max(190,h-135))))/(2*Math.tan(camera.fov*Math.PI/360))
+   const d=Math.max(span/camera.aspect,alt*Math.max(1,h/(Math.max(190,h-135))))/(2*Math.tan(camera.fov*Math.PI/360))
    vec.setLength(d);if(name==='Lawn')vec.y=-6.2
   }
   camera.position.copy(controls.target).add(vec);camera.updateProjectionMatrix()
@@ -179,29 +325,61 @@ export function viewer(el,onMove,status) {
  }
  function resize(reset=false){
   if(!el.clientWidth||!el.clientHeight)return
-  let previous=w/h;w=el.clientWidth;h=el.clientHeight
+  const previous=w/h
+  if(!reset&&w===el.clientWidth&&h===el.clientHeight){requestPreview();return}
+  w=el.clientWidth;h=el.clientHeight
   camera.aspect=w/h;camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,software?1:2,Math.sqrt(2700000/(w*h))))
-  renderer.setSize(w,h)
   if(reset||Math.abs(Math.log(previous/camera.aspect))>.32)cameraAt(preset)
   else refresh()
  }
- function setActive(value){active=value;ticket++;if(stopCPU){stopCPU();stopCPU=null}if(active)resize()}
- function zoom(factor){let offset=camera.position.clone().sub(controls.target);offset.setLength(T.MathUtils.clamp(offset.length()/factor,controls.minDistance,controls.maxDistance));camera.position.copy(controls.target).add(offset);controls.update()}
+ function setActive(value){
+  active=value;invalidate()
+  if(active)resize()
+  else{clearTimeout(releaseTimer);moving=dragging=false}
+ }
+ function zoom(factor){
+  const offset=camera.position.clone().sub(controls.target)
+  offset.setLength(T.MathUtils.clamp(offset.length()/factor,controls.minDistance,controls.maxDistance))
+  camera.position.copy(controls.target).add(offset);controls.update()
+ }
  function pick(x,y){
-  let ray=new T.Raycaster();ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},camera)
-  let hit=ray.intersectObject(model,true)[0]
+  const ray=new T.Raycaster()
+  ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},camera)
+  const hit=ray.intersectObject(model,true)[0]
   if(!hit)return null
   const p=hit.point
   return {x:p.x,y:p.y,z:p.z,part:hit.object.name}
  }
  function project({x,y,z}){point.set(x,y,z).project(camera);return point.z<-1||point.z>1?null:[w*(point.x+1)/2,h*(1-point.y)/2]}
  function snapshot(){return {position:camera.position.toArray(),target:controls.target.toArray(),fov:camera.fov,preset}}
- function restore(p){controls.maxPolarAngle=p.position[1]<p.target[1]?2.14:controls.maxPolarAngle;camera.position.fromArray(p.position);controls.target.fromArray(p.target);camera.fov=p.fov;preset=p.preset;camera.updateProjectionMatrix();controls.update();refresh()}
- function save(){let a=document.createElement('a');a.href=(composite.hidden?canvas:composite).toDataURL('image/png');a.download='Live-Oak-'+preset+'.png';a.click()}
- controls.addEventListener('change',refresh)
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;ticket++;try{sessionStorage.setItem('oakGPUFailed','1')}catch{}status('Graphics paused')})
- canvas.addEventListener('webglcontextrestored',()=>{lost=false;dirty=true;tracer=null;usePT=false;capable=false;software=true;model?.traverse(m=>{if(m.material?.map)m.material.map.needsUpdate=true});renderer.shadowMap.needsUpdate=true;refresh()})
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)refresh()})
- return {update,backdrop,resize,setActive,cameraAt,lighting,zoom,pick,project,snapshot,restore,save,refresh,get capable(){return capable},get soft(){return !usePT}}
+ function restore(p){
+  controls.maxPolarAngle=p.position[1]<p.target[1]?2.14:controls.maxPolarAngle
+  camera.position.fromArray(p.position);controls.target.fromArray(p.target)
+  camera.fov=p.fov;preset=p.preset;camera.updateProjectionMatrix();controls.update();refresh()
+ }
+ function save(){
+  const a=document.createElement('a')
+  a.href=(composite.hidden?canvas:composite).toDataURL('image/png');a.download='Live-Oak-'+preset+'.png';a.click()
+ }
+ controls.addEventListener('start',()=>{dragging=true})
+ controls.addEventListener('change',change)
+ controls.addEventListener('end',()=>{dragging=false;endMove()})
+ canvas.addEventListener('webglcontextlost',e=>{
+  firstFrame();e.preventDefault();lost=true;fence=null;invalidate()
+  try{sessionStorage.setItem('oakGPUFailed','1')}catch{}
+  status('Graphics paused',false)
+ })
+ canvas.addEventListener('webglcontextrestored',()=>{
+  lost=false;software=true;bufferScale=0
+  model?.traverse(m=>{if(m.material?.map)m.material.map.needsUpdate=true})
+  if(forest)forest.needsUpdate=true
+  renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.autoUpdate=false
+  status('Preview',false);refresh()
+ })
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)cancelRender()
+  else if(active&&!finished)requestPreview()
+ })
+ return {update,backdrop,resize,setActive,cameraAt,lighting,zoom,pick,project,snapshot,restore,save,refresh,
+  renderNow,cancelRender,sunOverlay,get rendering(){return rendering},get geometry(){return model}}
 }

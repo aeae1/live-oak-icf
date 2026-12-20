@@ -144,7 +144,7 @@ function panorama(sky,x,y,z,out){
   }
 }
 
-export function traceTile(world,view,x0,y0,w,h,pass) {
+export function traceTile(world,view,x0,y0,w,h,pass,guide=null) {
   const F=world.faces,out=new Float32Array(w*h*3);
   const [ox,oy,oz]=view.origin,[fx,fy,fz]=view.forward,[ux,uy,uz]=view.up;
   const [rx,ry,rz]=view.right,[sx,sy,sz]=view.sun;
@@ -153,9 +153,15 @@ export function traceTile(world,view,x0,y0,w,h,pass) {
   let state=1,at=0;
   function rnd(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state*2.3283064365386963e-10}
   for(let j=y0;j<y0+h;j++)for(let i=x0;i<x0+w;i++){
-    state=Math.imul(1+i+view.width*j,0x9e3779b1)^Math.imul(pass+7,0x4538a7b);
+    state=Math.imul(1+i+view.width*j,0x9e3779b1);
     state=Math.imul(state^(state>>>16),0x85ebca6b);state^=state>>>13;
-    const X=(i+rnd()-view.width*.5)*step,Y=(view.height*.5-j-rnd())*step;
+    // A scrambled nested grid distributes 4, 16 and 64 rays over 2², 4² and
+    // 8² subpixels. Use separate Cranley-Patterson rotations for lighting.
+    const u=((pass&1)<<2)|((pass&4)>>1)|((pass&16)>>4);
+    const v0=((pass&2)<<1)|((pass&8)>>2)|((pass&32)>>5);
+    const jx=(rnd()*8)|0,jy=(rnd()*8)|0;
+    const X=(i+((jx^u)+fract(rnd()+pass*.41421356))*.125-view.width*.5)*step;
+    const Y=(view.height*.5-j-((jy^v0)+fract(rnd()+pass*.73205081))*.125)*step;
     const m=1/Math.sqrt(1+X*X+Y*Y);
     const dx=(fx+rx*X+ux*Y)*m,dy=(fy+ry*X+uy*Y)*m,dz=(fz+rz*X+uz*Y)*m;
     let face=intersect(world,ox,oy,oz,dx,dy,dz,false,false);
@@ -163,6 +169,14 @@ export function traceTile(world,view,x0,y0,w,h,pass) {
       if(sky){panorama(sky,dx,dy,dz,color);out[at++]=color[0];out[at++]=color[1];out[at++]=color[2]}
       else{out[at++]=1.78;out[at++]=1.82;out[at++]=1.74}
       continue;
+    }
+    if(guide){
+      // Keep edges at changes of surface, irrespective of the stochastic lighting.
+      const material=F[face+12];
+      let key=material+1;
+      for(let k=9;k<12;k++)key=key*41+Math.floor(F[face+k]*40);
+      for(let k=13;k<16;k++)key=key*17+Math.round(8+8*F[face+k]);
+      guide[at/3]=material===1?1:key;
     }
     let tr=1,tg=1,tb=1,r=0,g=0,b=0;
     if(F[face+12]===1){
@@ -198,11 +212,14 @@ export function traceTile(world,view,x0,y0,w,h,pass) {
     const x=ox+dist*dx+nx*.0008,y=oy+dist*dy+ny*.0008,z=oz+dist*dz+nz*.0008;
     const tex=kind===4||kind===5?grain(kind,x,y,z,nx,ny):1;
     tr*=F[face+9]*tex;tg*=F[face+10]*tex;tb*=F[face+11]*tex;
-    const a=sx+.084*(rnd()-.5),c=sy+.084*(rnd()-.5),d=sz+.084*(rnd()-.5);
+    const a=sx+.084*(fract(rnd()+pass*.754877666)-.5),
+          c=sy+.084*(fract(rnd()+pass*.56984029)-.5),
+          d=sz+.084*(fract(rnd()+pass*.31662479)-.5);
     let sun=nx*a+ny*c+nz*d;
     if(sun<=0||intersect(world,x,y,z,a,c,d,true,true)>=0)sun=0;
     // Cosine-weighted diffuse path with explicit solar visibility at the second hit.
-    const phi=6.28318530718*rnd(),v=rnd()*2-1,l=Math.sqrt(1-v*v);
+    const phi=6.28318530718*fract(rnd()+pass*.381966011),
+          v=fract(rnd()+pass*.73205081)*2-1,l=Math.sqrt(1-v*v);
     let ax=nx+l*Math.cos(phi),ay=ny+v,az=nz+l*Math.sin(phi);
     const inv=1/Math.sqrt(ax*ax+ay*ay+az*az+1e-14);
     ax*=inv;ay*=inv;az*=inv;
@@ -232,4 +249,39 @@ export function traceTile(world,view,x0,y0,w,h,pass) {
     out[at++]=r;out[at++]=g;out[at++]=b;
   }
   return out;
+}
+
+// Run after all lighting samples have been accumulated, on a worker. The
+// guide isolates geometry edges. Two short passes suppress residual noise
+// while the range weights retain shadow transitions and the grain of wood.
+export function denoise(rgba,guide,width,height,spp){
+  const temp=new Uint8ClampedArray(rgba.length);
+  const sigma=spp<=4?37:spp<=16?21:12;
+  for(let step=0;step<2;step++){
+    const src=step?temp:rgba,dst=step?rgba:temp;
+    dst.set(src);
+    const radius=step&&spp>4?1:2;
+    const range=1/(3*sigma*sigma*(step?.58:1));
+    const taps=[];
+    for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
+      if(dx||dy)taps.push([dx+dy*width,Math.exp(-(dx*dx+dy*dy)/(step?3.0:3.85))]);
+    }
+    for(let y=radius;y<height-radius;y++)for(let x=radius;x<width-radius;x++){
+      const pix=y*width+x,key=guide[pix],i=pix*4;
+      if(!key)continue;
+      const R=src[i],G=src[i+1],B=src[i+2],scale=key===1?range*3:range;
+      let w=spp>16?2:1,r=R*w,g=G*w,b=B*w;
+      for(let j=0;j<taps.length;j++){
+        const q=pix+taps[j][0];
+        if(guide[q]!==key)continue;
+        const k=q*4,dr=R-src[k],dg=G-src[k+1],db=B-src[k+2];
+        const delta=scale*(dr*dr+dg*dg+db*db);
+        if(delta>6.5)continue;
+        const f=taps[j][1]/(1+delta*.75+delta*delta*.24);
+        w+=f;r+=f*src[k];g+=f*src[k+1];b+=f*src[k+2];
+      }
+      dst[i]=r/w;dst[i+1]=g/w;dst[i+2]=b/w;
+    }
+  }
+  return rgba;
 }

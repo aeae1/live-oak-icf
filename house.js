@@ -1,3 +1,4 @@
+import {remodel} from './alternatives.js?v=3'
 // All three views use these same coordinates, in feet. +z faces the street.
 export const levelY=11.5
 export const site={xmin:-42,xmax:38,front:20,back:-20,entryX:3,garage:{x1:38,x2:64,z1:-6,z2:30}}
@@ -15,7 +16,8 @@ export function terraceLayout(deck=14,wrap=8,projection=12){
  const upperArea=1152+16*projection
  return {turn,tip,edge,rails,posts,wrap,projection,wingZ,deckArea,terraceArea:deckArea+16*projection,upperArea,grossArea:3140+upperArea}
 }
-export function layout({beds=2,deck=14,wrap=8,projection=12,kitchenette='wall'}={}){
+export function layout(opt={}){
+ const {beds=2,deck=14,wrap=8,projection=12,kitchenette='wall'}=opt
  const outdoor=terraceLayout(deck,wrap,projection)
  const {turn,tip,edge,wingZ}=outdoor
  const rooms=[],walls=[],furniture=[],slabs=[]
@@ -144,5 +146,6 @@ export function layout({beds=2,deck=14,wrap=8,projection=12,kitchenette='wall'}=
  f('chair',5.6,tip+offset,size,size,angle,3);f('coffee',8.75,tip+offset,2.3,1.75)
  f('chair',11.9,tip+offset,size,size,-angle,3)
  f('plant',2.9,tip+.95,1.25,1.25);f('plant',turn-1.25,tip+1.35,1.75,1.75)
- return {rooms,walls,furniture,slabs,outdoor}
+ const base={rooms,walls,furniture,slabs,outdoor}
+ return opt.form && opt.form!=='original'?remodel(base,opt):base
 }
