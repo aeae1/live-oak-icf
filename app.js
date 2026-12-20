@@ -1,6 +1,6 @@
 import {layout} from './house.js'
 import {planView} from './plans.js'
-import {viewer} from './viewer.js'
+import {viewer} from './viewer.js?v=1.1'
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const icons={
  cube:'M12 2 2.8 7v10l9.2 5 9.2-5V7L12 2Zm0 20V12L2.8 7M12 12l9.2-5M7.5 4.5l9.2 5',
@@ -172,7 +172,7 @@ async function copy(text,control){
 }
 function list(){
  panel('Design notes',`<p>${notes.length?'Copy your list into the chat for revisions. Notes are stored only in this browser.':'Select Add pin, then tap a spot on the model or floor plan. Your suggestions will appear here.'}</p>${notes.length?'<button class="full action" id="copyNotes">Copy notes for chat</button>':''}<button class="full border" id="openJSON" style="margin-top:10px">Project JSON</button>`+notes.map((n,i)=>`<div class="note"><div class="place"><span class="badge">${i+1}</span>${esc(n.place)}</div><div class="sub">${floorName(n.view.floor)} · ${n.view.mode==='plan'?'Plan':'3D model'}</div><p>${esc(n.text)}</p><div class="row"><button data-show="${i}" class="border mini">Go to pin</button><button data-edit="${i}" class="mini">Edit</button></div></div>`).join(''))
- if(notes.length)$('copyNotes').onclick=()=>copy(`Live Oak House / rev 01 · ${opt.beds} upper bedroom(s), ${opt.deck} ft deck, ${opt.finish} plaster, ${opt.wood}. Coordinates in feet (x, height, z), +z toward street.\n`+notes.map((n,i)=>`${i+1}. ${floorName(n.view.floor)} / ${n.place} (${n.x}, ${n.y}, ${n.z}) · ${n.text}`).join('\n'))
+ if(notes.length)$('copyNotes').onclick=()=>copy(`Live Oak House / rev 01.1 · ${opt.beds} upper bedroom(s), ${opt.deck} ft deck, ${opt.finish} plaster, ${opt.wood}. Coordinates in feet (x, height, z), +z toward street.\n`+notes.map((n,i)=>`${i+1}. ${floorName(n.view.floor)} / ${n.place} (${n.x}, ${n.y}, ${n.z}) · ${n.text}`).join('\n'))
  $('openJSON').onclick=jsonPanel
  all('[data-show]').forEach(b=>b.onclick=()=>{let v=notes[b.dataset.show].view;display(v.mode,v.floor,v.camera);toast('Pin '+(+b.dataset.show+1))})
  all('[data-edit]').forEach(b=>b.onclick=()=>edit(notes[b.dataset.edit],+b.dataset.edit))
