@@ -22,15 +22,15 @@ all('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let messageTimer
 function toast(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('toast').hidden=true,3200)}
-const defaults={beds:2,deck:14,finish:'warm',wood:'cedar',sun:141,quality:'auto',full:false,furn:true,labels:true,dims:true}
+const defaults={beds:2,deck:14,finish:'warm',wood:'cedar',sun:141,quality:'auto',cpu:false,full:false,furn:true,labels:true,dims:true}
 let opt={...defaults},data,mode='model',floor=-1,button='Yard',notes=[],model,placing=false,draft,down,touch=matchMedia('(pointer:coarse)').matches
 const key='live-oak-icf-v1',cams=['Yard','Front','Drive','Aerial','Deck','Lounge','Hearth'],cuts=['Dollhouse','Overhead','Reverse']
 const plan=planView($('drawing'),markers)
-function status(text,progress=false){if($('quality').textContent!==text)$('quality').textContent=text;$('status').classList.toggle('progress',progress)}
+function status(text,progress=false){if(opt.quality==='cinema')text='Cinema · '+text;if($('quality').textContent!==text)$('quality').textContent=text;$('status').classList.toggle('progress',progress)}
 function store(){try{localStorage.setItem(key,JSON.stringify({opt,notes}))}catch{toast('Storage unavailable. Copy your project JSON before closing.')}}
 function current(){return mode==='model'?model:mode==='plan'?plan:null}
 function getView(){return {mode,floor,camera:current()?.snapshot()||null}}
-function snapshot(){return {project:'Live Oak House',version:1,options:opt,view:getView(),notes}}
+function snapshot(){return {project:'Live Oak House',version:1,options:{...opt},view:getView(),notes}}
 function validNumber(n,min,max){return Number.isFinite(n)&&n>=min&&n<=max}
 function validateView(p){
  if(!p||!['photo','model','plan'].includes(p.mode)||![-1,0,1].includes(p.floor)||p.mode==='plan'&&p.floor<0)throw Error('Invalid view or floor.')
@@ -43,7 +43,7 @@ function validateView(p){
 function validate(p){
  if(p?.version!==1||!p.options||!Array.isArray(p.notes))throw Error('Expected a version 1 project with options and notes.')
  let o={...defaults};for(let k of Object.keys(o))if(Object.hasOwn(p.options,k))o[k]=p.options[k]
- if(![1,2].includes(o.beds)||!Number.isInteger(o.deck)||!validNumber(o.deck,12,20)||!validNumber(o.sun,0,360)||!['sand','warm','mist'].includes(o.finish)||!['cedar','walnut'].includes(o.wood)||!['auto','cinema','draft'].includes(o.quality)||!['full','furn','labels','dims'].every(k=>typeof o[k]==='boolean'))throw Error('Check options. Use 1 or 2 bedrooms and a deck depth from 12 to 20 feet.')
+ if(![1,2].includes(o.beds)||!Number.isInteger(o.deck)||!validNumber(o.deck,12,20)||!validNumber(o.sun,0,360)||!['sand','warm','mist'].includes(o.finish)||!['cedar','walnut'].includes(o.wood)||!['auto','cinema','draft'].includes(o.quality)||!['cpu','full','furn','labels','dims'].every(k=>typeof o[k]==='boolean'))throw Error('Check options. Use 1 or 2 bedrooms and a deck depth from 12 to 20 feet.')
  if(p.notes.length>500)throw Error('Limit the project to 500 notes.')
  let n=p.notes.map(q=>{
   if(typeof q.text!=='string'||q.text.length>4000||typeof q.place!=='string'||q.place.length>120||![q.x,q.y,q.z].every(n=>validNumber(n,-1500,1500)))throw Error('Each note needs text, a place and valid coordinates.')
@@ -89,11 +89,11 @@ function options(renderOnly=false){
  const choose=(k,title,values)=>`<section class="section"><h3>${title}</h3><div class="switch dark">${values.map(([v,t])=>`<button data-key="${k}" data-value="${v}" class="${opt[k]===v?'active':''}">${t}</button>`).join('')}</div></section>`
  const range=(k,title,lo,hi,unit)=>`<section class="section"><div class="row"><strong>${title}</strong><output>${opt[k]}${unit}</output></div><input aria-label="${title}" type="range" data-unit="${unit}" data-range="${k}" min="${lo}" max="${hi}" value="${opt[k]}"></section>`
  const check=(k,title)=>`<label class="row section"><strong>${title}</strong><input type="checkbox" data-check="${k}" ${opt[k]?'checked':''}></label>`
- const settings=mode==='model'?choose('quality','Idle rendering',[['draft','Preview'],['auto','Auto'],['cinema','Cinema']])+`<p class="sub">${model.capable?(model.soft?'Auto uses soft shadows on this device. Cinema requests 192 path-traced samples and may be slow.':'Auto adapts to your device. Cinema traces up to 192 samples per pixel and may take several minutes.'):'Full tracing is unavailable in this session. This browser uses progressive soft shadows.'}</p>`+range('sun','Sun direction',0,360,'°')+'<button class="border full" id="savepic">Save current render</button>':''
+ const settings=mode==='model'?choose('quality','Idle rendering',[['draft','Preview'],['auto','Auto'],['cinema','Cinema']])+`<p class="sub">${model.soft||opt.cpu?'Cinema uses 64 samples per pixel on the CPU here. Auto uses lighter soft shadows.':'Auto adapts to your device. Cinema traces up to 192 samples per pixel on the GPU or 64 on the CPU.'} Moving restarts the render. A complete pass can take several minutes.</p>`+(model.soft?'':check('cpu','Use CPU for Cinema'))+range('sun','Sun direction',0,360,'°')+'<button class="border full" id="savepic">Save current render</button>':''
  panel(renderOnly?'Rendering':'Design options',(renderOnly?'':choose('beds','Upstairs bedrooms',[[1,'One + sitting area'],[2,'Two bedrooms']])+range('deck','Deck depth',12,20,' ft')+choose('finish','Exterior plaster',[['warm','Ivory'],['sand','Sand'],['mist','Mist']])+choose('wood','Wood finish',[['cedar','Cedar'],['walnut','Walnut']])+check('furn','Furniture')+(floor>=0&&mode==='model'?check('full','Full-height walls'):'')+`<p class="sub">Deck surface ${36*opt.deck} ft² plus 35 ft² at the stair landing.</p>`)+settings+`<div class="section"><button class="full border" id="resetOpts">Restore design defaults</button><p class="sub">Your notes stay on this device. Copy JSON to take them with you.</p></div>`,'options')
  all('[data-key]').forEach(b=>b.onclick=()=>{let k=b.dataset.key;opt[k]=k==='beds'?+b.dataset.value:b.dataset.value;if(k==='quality'){model.refresh();store()}else update();const scroll=$('panel').scrollTop;options(renderOnly);$('panel').scrollTop=scroll})
  all('[data-range]').forEach(i=>{i.oninput=()=>{let k=i.dataset.range;opt[k]=+i.value;i.previousElementSibling.querySelector('output').textContent=i.value+i.dataset.unit;if(k==='sun'){model.lighting(opt.sun);store()}};i.onchange=()=>{if(i.dataset.range==='deck'){const scroll=$('panel').scrollTop;update();options(renderOnly);$('panel').scrollTop=scroll}}})
- all('[data-check]').forEach(c=>c.onchange=()=>{opt[c.dataset.check]=c.checked;update()})
+ all('[data-check]').forEach(c=>c.onchange=()=>{opt[c.dataset.check]=c.checked;update();if(c.dataset.check==='cpu')options(renderOnly)})
  $('resetOpts').onclick=()=>{opt={...defaults};update();options(renderOnly)}
  if($('savepic'))$('savepic').onclick=model.save
 }

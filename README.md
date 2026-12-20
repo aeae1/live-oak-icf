@@ -15,7 +15,7 @@ An interactive study of a two-level Hill Country home built around an insulated 
 
 ## Rendering
 
-The interactive preview uses Three.js. After the camera stops, Auto chooses progressive GPU path tracing or a lighter series of soft shadow samples depending on device capabilities and timing. Cinema requests 192 samples per pixel on a compatible GPU. The resolution, duration and achievable detail depend on the device. Use Preview for the lowest GPU demand. The rendering panel can save a PNG without the controls.
+Select the sun and sample counter on the canvas to choose Preview, Auto or Cinema. The interactive preview uses Three.js. After the camera stops, Auto chooses progressive GPU path tracing or a lighter series of soft shadow samples depending on device capabilities and timing. Cinema requests 192 samples per pixel on a compatible GPU. A 64-sample CPU renderer runs in background workers on slower devices or when selected in the rendering panel. The resolution, duration and achievable detail depend on the device. Use Preview for the lowest GPU demand. The rendering panel can save a PNG without the controls.
 
 ## Scale and limitations
 
@@ -25,9 +25,9 @@ This is a schematic study. Actual ICF thickness, window bucks, lintels, floor an
 
 ## Development
 
-All files are static. Serve the repository root using an HTTP server, such as `python3 -m http.server 8000`, then open `http://localhost:8000`. No build step or external assets are required. The main branch publishes to GitHub Pages.
+All files are static. Serve the repository root using an HTTP server, such as `python3 -m http.server 8000`, then open `http://localhost:8000`. No build step or external assets are required. Run `node verify.mjs` with Node 22+ to check the layout variants. The main branch publishes to GitHub Pages.
 
 - `house.js` contains the shared room, wall, opening and furniture data in feet. Positive X is right when facing the front door, positive Z points to the street, and Y is elevation.
 - `architecture.js`, `garden.js` and `furnish.js` create the 3D model. `viewer.js` handles cameras and progressive rendering.
 - `plans.js` and `symbols.js` draw the floor plans. `app.js` handles project state, notes and JSON.
-- `vendor/` contains Three.js r160 and OrbitControls. `tracing/` includes the GPU path tracing module based on three-gpu-pathtracer 0.0.23 and three-mesh-bvh 0.7.8. Third-party license notices are in those directories.
+- `vendor/` contains Three.js r160 and OrbitControls. `tracing/` includes the GPU path tracing module based on three-gpu-pathtracer 0.0.23 and three-mesh-bvh 0.7.8. The CPU renderer uses a separate JavaScript triangle hierarchy. Third-party license notices are in those directories.

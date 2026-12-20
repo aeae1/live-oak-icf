@@ -20,12 +20,13 @@ export function viewer(el,onMove,status) {
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08
  controls.enableDamping=false;controls.screenSpacePanning=true;controls.maxPolarAngle=Math.PI*.5;controls.minDistance=.8;controls.maxDistance=490;controls.zoomSpeed=1.3
  const sunBase=new T.Vector3()
- let pending=false;let model,active=false,dirty=true,ticket=0,tracer,layer=-1,opts={},preset='Yard',w=1,h=1,lost=false
+ let stopCPU=null,pending=false;let model,active=false,dirty=true,ticket=0,tracer,layer=-1,opts={},preset='Yard',w=1,h=1,lost=false
  function draw(){if(active&&!lost)renderer.render(scene,camera)}
  function refresh(){
   const current=++ticket
+  if(stopCPU){stopCPU();stopCPU=null}
   if(!active||lost)return
-  composite.hidden=true;if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw();onMove()})}
+  composite.hidden=true;composite.style.opacity=1;if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw();onMove()})}
   if(opts.quality==='draft'){status('Preview');return}
   status('Preview')
   setTimeout(()=>{if(current===ticket)refine(current)},650)
@@ -40,7 +41,7 @@ export function viewer(el,onMove,status) {
    slow=performance.now()-start>48
    if(slow)usePT=false
   }
-  if(!usePT&&!(capable&&opts.quality==='cinema'))return refineSoft(t)
+  if(!usePT || (opts.cpu&&opts.quality==='cinema'))return fallback(t)
   status('Preparing light…',true)
   try{
    if(!tracer){const {createTracer}=await import('./tracing/trace.js');if(!valid(t))return;tracer=createTracer(T,renderer)}
@@ -55,7 +56,21 @@ export function viewer(el,onMove,status) {
    }
    requestAnimationFrame(tick)
   }catch(err){fall(err)}
-  function fall(err){console.warn('Progressive soft shadows in use',err);try{tracer?.dispose()}catch{}tracer=null;usePT=false;capable=false;dirty=true;renderer.setRenderTarget(null);renderer.resetState();draw();refineSoft(t)}
+  function fall(err){console.warn('Progressive soft shadows in use',err);try{tracer?.dispose()}catch{}tracer=null;usePT=false;capable=false;dirty=true;renderer.setRenderTarget(null);renderer.resetState();draw();fallback(t)}
+ }
+ async function fallback(t){
+  if(!valid(t))return
+  if(opts.quality!=='cinema')return refineSoft(t)
+  status('Preparing CPU…',true)
+  const fail=err=>{
+   console.warn('CPU tracing unavailable',err)
+   if(valid(t)){composite.style.opacity=1;refineSoft(t)}
+  }
+  try{
+   const {cpuRender}=await import('./tracing/cpu.js')
+   if(!valid(t))return
+   stopCPU=cpuRender(scene,camera,sunBase,canvas,composite,status,()=>valid(t),fail)
+  }catch(e){fail(e)}
  }
  // Temporal supersampling, including soft sun shadows, for GPUs without float render targets.
  function refineSoft(t){
@@ -116,7 +131,7 @@ export function viewer(el,onMove,status) {
   if(reset||Math.abs(Math.log(previous/camera.aspect))>.32)cameraAt(preset)
   else refresh()
  }
- function setActive(value){active=value;ticket++;if(active)resize()}
+ function setActive(value){active=value;ticket++;if(stopCPU){stopCPU();stopCPU=null}if(active)resize()}
  function zoom(factor){let offset=camera.position.clone().sub(controls.target);offset.setLength(T.MathUtils.clamp(offset.length()/factor,controls.minDistance,controls.maxDistance));camera.position.copy(controls.target).add(offset);controls.update()}
  function pick(x,y){
   let ray=new T.Raycaster();ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},camera)
