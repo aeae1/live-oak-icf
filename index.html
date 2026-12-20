@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Live Oak House · ICF design studio</title>
+<meta name="theme-color" content="#f8f8f4">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 48 45" width="42" height="40" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="round"><path d="M3 37V13l21-7v31H3Zm10 0V22L34 14l11 10v13H13Zm19 0V24h5v13M3 19l21-7"/></svg><div><h1>Live Oak House</h1><span>ICF DESIGN STUDIO</span></div></div>
+ <nav id="modes" class="switch"><button data-mode="model"><i data-i="cube"></i>3D model</button><button data-mode="plan"><i data-i="plan"></i>Floor plans</button><button data-mode="photo"><i data-i="photo"></i>Concept</button></nav>
+ <div class="tools"><button id="json" aria-label="Project JSON" title="Project JSON"><i data-i="json"></i><span>JSON</span></button><button id="notes" title="Design notes" aria-label="Design notes"><i data-i="notes"></i><span>Notes</span><b id="count">0</b></button><button id="pin" class="action"><i data-i="pin"></i><span>Add pin</span></button></div>
+</header>
+<main id="stage">
+ <div id="scene" class="view"></div>
+ <div id="drawing" class="view" hidden></div>
+ <div id="photo" class="view" hidden><img src="yard.png" alt="Backyard design study showing a shaded patio, the stair to the upper terrace, and the gabled living room" draggable="false"><div class="caption">Backyard study <span>Illustrative rendering · Model edits appear in 3D and plans</span></div></div>
+ <button id="status" title="Rendering settings"><i data-i="sun"></i><span id="quality">Preview</span></button><div id="pins"></div>
+ <div id="level" class="floating switch"><button data-floor="-1">Exterior</button><button data-floor="0">Main floor</button><button data-floor="1">Upstairs</button></div>
+ <button id="options" class="floating"><i data-i="adjust"></i><span>Design options</span></button>
+ <section id="hint" hidden><i data-i="pin"></i><span>Tap anywhere to add a note</span><button aria-label="Cancel" data-cancel><i data-i="close"></i></button></section>
+ <div id="zoom" class="floating"><button title="Zoom in" aria-label="Zoom in" id="plus"><i data-i="plus"></i></button><button id="minus" title="Zoom out" aria-label="Zoom out"><i data-i="minus"></i></button><hr><button id="fit" title="Reset view" aria-label="Reset view"><i data-i="fit"></i></button><button id="help" title="How to use the viewer" aria-label="How to use the viewer"><i data-i="help"></i></button></div>
+ <div id="bottom"><div id="cameras" class="floating switch"></div><div id="guide">Drag to orbit <em>·</em> Scroll to zoom <em>·</em> Right-drag to pan</div></div>
+ <div id="loading"><div></div>Building the model…</div>
+</main>
+<footer><div><i data-i="area"></i><strong>4,292 ft²</strong> <span>Gross house area</span></div><div class="meta">Main 3,140 <em>·</em> Upper 1,152 <em>·</em> Garage 936 <em>·</em> Deck <span id="deckarea">504</span> ft²</div><div class="stamp">Schematic design <em>·</em> Rev 01</div></footer>
+<aside id="panel" hidden><div class="panelHead"><h2 id="ptitle"></h2><button id="close" aria-label="Close"><i data-i="close"></i></button></div><div id="content"></div></aside>
+<div id="toast" hidden role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
