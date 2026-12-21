@@ -156,7 +156,7 @@ function display(m=mode,l=floor,cam=null){
   all('[data-mode]').forEach(b=>select(b,b.dataset.mode===m))
   // No WebGL, panoramic textures or tracing code are needed for the gallery
   // and plans. Paint the loading state before the first scene construction.
-  loaded??=Promise.all([import('./viewer.js?v=4'),import('./sunview.js?v=4')])
+  loaded??=Promise.all([import('./viewer.js?v=4.1'),import('./sunview.js?v=4')])
   loaded.then(([v,s])=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(ticket!==revision)return
    viewer=v.viewer;sunlight=s.sunlight

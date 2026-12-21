@@ -273,6 +273,32 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
   sunBase.set(-Math.sin(a)*r,140*Math.sin(b),Math.cos(a)*r)
   sun.position.copy(sunBase);renderer.shadowMap.needsUpdate=true;refresh()
  }
+ // Fit the actual stair endpoints and raised landings inside the viewport.
+ // A plan bounding box misses how large the near flight looks in perspective.
+ function fitTerrace(distance,direction,origin){
+  const back=direction.clone().normalize()
+  const right=new T.Vector3().crossVectors(camera.up,back).normalize()
+  const up=new T.Vector3().crossVectors(back,right)
+  const focal=h/(2*Math.tan(camera.fov*Math.PI/360))
+  const horizontal=w/2-Math.min(27,w*.05)
+  const below=h/2-Math.min(h*.29,h<445?63:107)
+  const above=h/2-Math.min(h*.29,w>1280?83:w>800?129:111)
+  const point=new T.Vector3()
+  function include(x,y,z){
+   point.set(x,y,z).sub(origin)
+   const height=point.dot(up),width=point.dot(right)
+   const factor=Math.max(Math.abs(width)/horizontal,Math.abs(height)/(height<0?below:above))
+   distance=Math.max(distance,point.dot(back)+focal*factor)
+  }
+  for(const {x,z,X,Z,Y,width} of outdoor.stairs){
+   const r=width/2+.3
+   for(const sign of [-1,1])include(X+(x===X?sign*r:0),Y,Z+(z===Z?sign*r:0))
+  }
+  for(const r of outdoor.landings)for(const x of [r.x1,r.x2])for(const z of [r.z1,r.z2])include(x,r.y,z)
+  for(const r of outdoor.volumes)for(const x of [r.x1,r.x2])for(const z of [r.z1,r.z2])include(x,31.5,z)
+  for(const [x,z,X,Z] of outdoor.rails){include(x,11.5,z);include(X,11.5,Z)}
+  return distance
+ }
  function cameraAt(name){
   preset=name
   let narrow=w/h<1,span,dir,center,alt,isWalk=false
@@ -318,7 +344,7 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
    // and whole-house views need to include the garage at the far east end.
    const {x1,x2,z1,z2}=bounds,dx=x2-x1,dz=z2-z1,mid=(x1+x2)/2
    if(name==='Deck'||name==='Lawn'){
-    dir=[.85,name==='Lawn'?-.08:.32,-1];center=[24+(mid-26)*.56,11.7,-18+.35*(z1+41)]
+    dir=[.85,name==='Lawn'?-.08:.32,-1];center=[24+(mid-26)*.56,9.9,-18+.35*(z1+41)]
     span=Math.max(86,dx+20+Math.max(0,-z1-42)*.45);alt=54+Math.max(0,-z1-42)*.4
    }else if(name==='West'){dir=[1,.21,-.22];center=[36,12,(z1+12)/2];span=dz+18;alt=48}
    else if(name==='Front'){span=154;alt=62;dir=[-.13,.19,1];center=[-16,9.5,16]}
@@ -335,7 +361,7 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
   const vec=new T.Vector3().fromArray(dir)
   if(!isWalk){
    const d=Math.max(span/camera.aspect,alt*Math.max(1,h/(Math.max(190,h-135))))/(2*Math.tan(camera.fov*Math.PI/360))
-   vec.setLength(d);if(name==='Lawn')vec.y=-6.2
+   vec.setLength(outdoor?.sw&&name==='Deck'?fitTerrace(d,vec,controls.target):d);if(name==='Lawn')vec.y=-6.2
   }
   camera.position.copy(controls.target).add(vec);camera.updateProjectionMatrix()
   controls.update();refresh()
