@@ -1,6 +1,7 @@
+import {duskLighting} from './dusk.js?v=5'
 import * as T from './vendor/three.module.min.js'
 import {OrbitControls} from './vendor/OrbitControls.js'
-import {build} from './architecture.js?v=4'
+import {build} from './architecture.js?v=5'
 
 // Prepare the sky only once per change of tree distance. Reading the narrow
 // edge strips avoids a readback of the entire panorama during startup.
@@ -137,8 +138,12 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
    else m.material?.dispose()
   })
  }
+ function setTime(){
+  duskLighting(scene,sun,ambient,lawn,outdoor,Boolean(outdoor?.pond&&layer===-1&&preset==='Dusk'&&!overlay))
+ }
  function draw(){
   if(!active||lost)return
+  setTime()
   renderer.render(scene,camera)
   orient(camera)
   if(first){first=false;firstFrame()}
@@ -237,7 +242,7 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
    refresh();status('Render unavailable',false)
   }
   try{
-   const {cpuRender}=await import('./tracing/cpu.js?v=4.1')
+   const {cpuRender}=await import('./tracing/cpu.js?v=5')
    if(!valid(t))return
    const stop=cpuRender(scene,camera,sunBase,canvas,composite,(s,b)=>report(t,s,b),()=>valid(t),fail,opts.samples)
    if(valid(t))stopCPU=stop
@@ -251,7 +256,8 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
   if(group)scene.add(group)
   refresh()
  }
- function update(data,o,l){
+ function update(data,o,l,view=preset){
+  preset=view
   invalidate()
   if(overlay)sunOverlay(null)
   const next=build(data,o,l)
@@ -260,7 +266,7 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
   // model needs to keep its resources alive.
   while(retired.length>1)release(retired.pop())
   opts=o;outdoor=data.outdoor;layer=l;model=next;scene.add(model)
-  surroundings();lighting(o.sun,o.elevation)
+  surroundings();lighting(o.sun,o.elevation);setTime()
   if(first&&!waiting&&renderer.compileAsync&&gl.getExtension('KHR_parallel_shader_compile')){
    waiting=true
    const resume=()=>{waiting=false;requestPreview()}
@@ -356,12 +362,26 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
     if(name==='Aerial')dir=[.42,1.35,-1]
    }
   }
-  controls.maxPolarAngle=isWalk?2.14:name==='Lawn'?1.69:Math.PI*.5
+  if(outdoor?.pond&&!isWalk){
+   const {x1,x2,z1}=bounds,mid=(x1+x2)/2
+   if(name==='Dusk'||name==='Lawn'){
+    camera.fov=34;center=[18+.52*(x2-46)+.4*(x1+8),11.55,-19];dir=[33,-6.55,-69]
+    span=78+1.06*(x2-46)+.99*(-x1-8)+1.3*Math.max(0,-z1-41);alt=39
+   }else if(name==='Roof'){
+    center=[17+.53*(mid-18),11,-16+.31*(z1+41)];dir=[95,81,-132]
+    span=Math.max(95,88+Math.max(0,x2-46)*.75+Math.max(0,-z1-40)*.45+Math.max(0,-8-x1)*.48);alt=63
+   }else if(name==='Deck'){
+    center=[mid,10,-18];dir=[.68,.265,-1];span=x2-x1+25;alt=52
+   }
+  }
+  controls.maxPolarAngle=isWalk?2.14:(name==='Dusk'||name==='Lawn')?1.70:Math.PI*.5
   controls.target.fromArray(center)
   const vec=new T.Vector3().fromArray(dir)
   if(!isWalk){
    const d=Math.max(span/camera.aspect,alt*Math.max(1,h/(Math.max(190,h-135))))/(2*Math.tan(camera.fov*Math.PI/360))
-   vec.setLength(outdoor?.sw&&name==='Deck'?fitTerrace(d,vec,controls.target):d);if(name==='Lawn')vec.y=-6.2
+   vec.setLength(outdoor?.sw&&name==='Deck'?fitTerrace(d,vec,controls.target):d)
+   if(outdoor?.pond&&['Dusk','Lawn'].includes(name))vec.y=-6.55
+   else if(name==='Lawn')vec.y=-6.2
   }
   camera.position.copy(controls.target).add(vec);camera.updateProjectionMatrix()
   controls.update();refresh()

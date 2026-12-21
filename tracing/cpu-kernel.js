@@ -64,10 +64,10 @@ export function makeWorld(tris) {
   return {bounds:bounds.slice(0,next),faces,stack:new Int32Array(64),distance:0};
 }
 
-function intersect(world,ox,oy,oz,dx,dy,dz,skipGlass,shadow) {
+function intersect(world,ox,oy,oz,dx,dy,dz,skipGlass,shadow,limit=1e6) {
   const B=world.bounds,F=world.faces,S=world.stack;
   const rx=1/(dx||1e-16),ry=1/(dy||1e-16),rz=1/(dz||1e-16);
-  let top=1,far=1e6,hit=-1;
+  let top=1,far=limit,hit=-1;
   S[0]=0;
   while(top>0){
     const n=S[--top];
@@ -144,12 +144,30 @@ function panorama(sky,x,y,z,out){
   }
 }
 
+// Match the evening fixtures in the preview. A finite shadow segment tests
+// the path to the lamp, including transmission through the corner glazing.
+function warm(world,lights,x,y,z,nx,ny,nz,offset){
+  let light=0;
+  for(let i=0;i<lights.length;i++){
+    const lamp=lights[i];
+    const dx=lamp[0]+offset-x,dy=lamp[1]-y,dz=lamp[2]-offset-z;
+    const facing=dx*nx+dy*ny+dz*nz;
+    if(facing<=0)continue;
+    const d2=dx*dx+dy*dy+dz*dz,ratio=d2/(lamp[4]*lamp[4]);
+    if(ratio>=1)continue;
+    const falloff=1-ratio*ratio;
+    const lum=lamp[3]*falloff*falloff*facing/(Math.PI*Math.sqrt(d2)*Math.max(2,d2));
+    if(lum>.001&&intersect(world,x,y,z,dx,dy,dz,true,true,.9999)<0)light+=lum;
+  }
+  return light;
+}
+
 export function traceTile(world,view,x0,y0,w,h,pass,guide=null) {
   const F=world.faces,out=new Float32Array(w*h*3);
   const [ox,oy,oz]=view.origin,[fx,fy,fz]=view.forward,[ux,uy,uz]=view.up;
   const [rx,ry,rz]=view.right,[sx,sy,sz]=view.sun;
   const step=2*view.tan/view.height;
-  const sky=view.sky,color=new Float32Array(3);
+  const dusk=view.duskLights,sky=view.sky,color=new Float32Array(3);
   let state=1,at=0;
   function rnd(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state*2.3283064365386963e-10}
   for(let j=y0;j<y0+h;j++)for(let i=x0;i<x0+w;i++){
@@ -167,6 +185,7 @@ export function traceTile(world,view,x0,y0,w,h,pass,guide=null) {
     let face=intersect(world,ox,oy,oz,dx,dy,dz,false,false);
     if(face<0){
       if(sky){panorama(sky,dx,dy,dz,color);out[at++]=color[0];out[at++]=color[1];out[at++]=color[2]}
+      else if(dusk){out[at++]=.16;out[at++]=.215;out[at++]=.33}
       else{out[at++]=1.78;out[at++]=1.82;out[at++]=1.74}
       continue;
     }
@@ -190,15 +209,17 @@ export function traceTile(world,view,x0,y0,w,h,pass,guide=null) {
         panorama(sky,a,c,d,color);
         r=fresnel*color[0];g=fresnel*color[1];b=fresnel*color[2];
       }else if(ref<0){
-        const light=c>0?1:.38;
+        const light=(c>0?1:.38)*(dusk?.25:1);
         r=fresnel*light*.64;g=fresnel*light*.8;b=fresnel*light;
       }else{
-        r=fresnel*F[ref+9];g=fresnel*F[ref+10];b=fresnel*F[ref+11];
+        const gain=fresnel*(dusk?.23:1);
+        r=gain*F[ref+9];g=gain*F[ref+10];b=gain*F[ref+11];
       }
       tr=(1-fresnel)*.83;tg=(1-fresnel)*.92;tb=(1-fresnel)*.94;
       face=intersect(world,ox,oy,oz,dx,dy,dz,true,false);
       if(face<0){
         if(sky)panorama(sky,dx,dy,dz,color);
+        else if(dusk){out[at++]=r+tr*.16;out[at++]=g+tg*.215;out[at++]=b+tb*.33;continue}
         out[at++]=r+tr*(sky?color[0]:.62);
         out[at++]=g+tg*(sky?color[1]:.76);
         out[at++]=b+tb*(sky?color[2]:.91);
@@ -225,6 +246,26 @@ export function traceTile(world,view,x0,y0,w,h,pass,guide=null) {
     ax*=inv;ay*=inv;az*=inv;
     const p=intersect(world,x,y,z,ax,ay,az,true,false);
     let ar,ag,ab;
+    if(dusk){
+      // One cosine-weighted bounce of warm light picks up the timber hue.
+      // Gather only in-range fixtures, avoiding full sun tests at this hit.
+      const offset=(fract(rnd()+pass*.618034)-.5)*.72;
+      if(p<0){
+        const h=Math.max(0,ay);
+        ar=.033+.016*h;ag=.055+.023*h;ab=.096+.041*h;
+      }else{
+        const t=world.distance;
+        let px=F[p+13],py=F[p+14],pz=F[p+15];
+        if(px*ax+py*ay+pz*az>0){px=-px;py=-py;pz=-pz}
+        const irradiance=warm(world,dusk,x+t*ax+px*.001,y+t*ay+py*.001,z+t*az+pz*.001,px,py,pz,offset);
+        const warmth=irradiance*.41+(F[p+12]===3?1.5:0);
+        ar=F[p+9]*(.024+warmth);ag=F[p+10]*(.038+.45*warmth);ab=F[p+11]*(.066+.14*warmth);
+      }
+      const lamp=warm(world,dusk,x,y,z,nx,ny,nz,offset);
+      r+=tr*(.019+.052*sun+lamp+ar);
+      g+=tg*(.028+.078*sun+.45*lamp+ag);
+      b+=tb*(.056+.135*sun+.14*lamp+ab);
+    }else{
     if(p<0){
       const height=Math.max(0,ay);
       ar=.34+.03*height;ag=.38+.057*height;ab=.44+.11*height;
@@ -240,10 +281,11 @@ export function traceTile(world,view,x0,y0,w,h,pass,guide=null) {
       ab=F[p+11]*(ambient+lambert*.56+light*.4);
     }
     r+=tr*(.036+sun*1.17+ar);g+=tg*(.032+sun*.98+ag);b+=tb*(.027+sun*.77+ab);
+    }
     if(kind===2){
       const n=-(nx*dx+ny*dy+nz*dz);
-      const sky=Math.max(0,dy+2*n*ny),spec=(.022+.22*(1-n)**4)*(.47+sky);
-      const shine=sun>0?.16*Math.pow(Math.max(0,(dx+2*n*nx)*sx+(dy+2*n*ny)*sy+(dz+2*n*nz)*sz),34):0;
+      const sky=Math.max(0,dy+2*n*ny),spec=(.022+.22*(1-n)**4)*(.47+sky)*(dusk?.33:1);
+      const shine=sun>0&&!dusk?.16*Math.pow(Math.max(0,(dx+2*n*nx)*sx+(dy+2*n*ny)*sy+(dz+2*n*nz)*sz),34):0;
       r+=spec*.74+shine;g+=spec*.84+shine*.85;b+=spec+shine*.71;
     }
     out[at++]=r;out[at++]=g;out[at++]=b;

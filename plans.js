@@ -1,5 +1,5 @@
 import {symbol} from './symbols.js'
-import {treadCount} from './stairs.js?v=4'
+import {treadCount} from './stairs.js?v=5'
 const line=(x,z,u,v,col='#44584c',sz=.1)=>`<path d="M${x} ${z}L${u} ${v}" fill="none" stroke="${col}" stroke-width="${sz}"/>`
 const rect=(x,z,w,d,c)=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="${c}"/>`
 const label=(x,z,text,size=1.26,ink='#223c33')=>`<text x="${x}" y="${z}" font-size="${size}" text-anchor="middle" font-weight="600" fill="${ink}" paint-order="stroke" stroke="#fffffa" stroke-width=".48" stroke-linejoin="round">${text}</text>`
@@ -24,7 +24,7 @@ const compass=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" role=
 </svg>`
 // Include the width of the stair flight, even when its centerline runs sideways.
 function sheet(data,level){
- const {volumes,rails,posts,stairs,landings,sw}=data.outdoor
+ const {volumes,rails,posts,stairs,landings,sw,pond}=data.outdoor
  const rear=Math.min(...volumes.map(r=>r.z1))
  let left=level?2:-42, right=level||sw?38:64, top=rear, bottom=level?12:sw?23:30
  const point=(x,z)=>{
@@ -40,14 +40,19 @@ function sheet(data,level){
   const dx=x===X?width/2:0,dz=z===Z?width/2:0
   point(Math.min(x,X)-dx,Math.min(z,Z)-dz);point(Math.max(x,X)+dx,Math.max(z,Z)+dz)
  }
- return {rear,left,right,top,bottom,sw}
+ // Keep room for the additional wing offset and overall width strings.
+ if(pond&&level){left-=2.6;top-=2.4}
+ return {rear,left,right,top,bottom,sw,pond:!!pond}
 }
 // Walk the perimeter once so adjoining upstairs volumes do not look like
 // partitions in the main-floor drawing. The dotted line denotes enclosed area.
-function upperOutline(volumes,names){
+function upperOutline({volumes,pond},names){
  const first=volumes[0],points=volumes.flatMap(v=>[[v.x1,v.z1],[v.x2,v.z1]])
  const ink='#955138'
- let s=`<path d="M${first.x1} ${first.z2} L${points.join(' ')} V${first.z2} Z" fill="none" stroke="${ink}" stroke-width=".21" stroke-dasharray=".93 .57" opacity=".82"/>`
+ // Only the dining wing extends east of the stair. Its north wall stops
+ // at the great room roof, 16 feet short of the bedrooms' north wall.
+ const start=pond?-4:first.z2,back=pond?'V12 H2 V-4':'V'+first.z2
+ let s=`<path d="M${first.x1} ${start} L${points.join(' ')} ${back} Z" fill="none" stroke="${ink}" stroke-width=".21" stroke-dasharray=".93 .57" opacity=".82"/>`
  if(names){
   s+=`<path d="M-75 -5 h5" stroke="${ink}" stroke-width=".21" stroke-dasharray=".93 .57"/>`
   s+=label(-57,-4.5,'Upper floor above',1.48,ink)
@@ -65,13 +70,18 @@ function bayArrows(data){
 }
 // At fit-to-width on a phone the new footprint can approach 150 feet.
 // Keep large room names until the user zooms into the dimensioned drawing.
-function overviewLabels(rooms){
- const names={primary:'Primary',great:'Living',library:'Sitting',garage:'3-car garage',
+function overviewLabels(rooms,level){
+ const names=level?{landing:'DN',guest:'Bed 1',guest2:'Bed 2',lounge:'Lounge',
+  upperbath:'Bath',bar:'Kitchenette',corner:'Dining',deck:'Sun deck',westDeck:'West terrace',balcony:'Balcony'}
+ :{primary:'Primary',great:'Living',library:'Sitting',garage:'3-car garage',
   dining:'Dining',kitchen:'Kitchen',foyer:'Entry',flex:'Flex',terrace:'Patio',
   patioDining:'Dining',westPatio:'West patio',bath:'Bath',mud:'Mudroom'}
  let s=''
- for(const {id,x,z,x1,x2,l} of rooms)if(!l&&names[id]){
-  const vertical=id==='westPatio',size=vertical?2.9:Math.min(3.25,(x2-x1-1)/(.58*names[id].length))
+ for(const {id,x:anchor,z,x1,x2,z1,z2,l} of rooms)if(l===level&&names[id]){
+  const vertical=id==='westPatio'||id==='westDeck'
+  const x=level&&id!=='deck'?(x1+x2)/2:anchor
+  const span=level?Math.max(2,2*(vertical?Math.min(z-z1,z2-z):Math.min(x-x1,x2-x))):x2-x1
+  const size=vertical&&!level?2.9:Math.min(level?2.2:3.25,(span-1)/((level?.63:.58)*names[id].length))
   if(vertical)s+=`<g transform="rotate(-90 ${x} ${z})">`
   s+=label(x,z+size*.35,names[id],size)
   if(vertical)s+='</g>'
@@ -114,7 +124,7 @@ export function planView(el,onMove){
  const pick=(x,z)=>({x:cx+(x-W/2)/scale,z:cz+(z-H/2)/scale,y:11.5*l})
  function draw(){
   if(!svg)return
-  if(frame?.sw&&!l)svg.setAttribute('data-overview',scale<4.5?'on':'off')
+  if(frame?.sw&&(!l||frame.pond))svg.setAttribute('data-overview',scale<(l?5.5:4.5)?'on':'off')
   svg.setAttribute('viewBox',[cx-W/2/scale,cz-H/2/scale,W/scale,H/scale].join(' '))
   onMove()
  }
@@ -148,7 +158,8 @@ export function planView(el,onMove){
  function render(data,opt,level,reset=true){
   l=level;let s=''
   const col='#293b36',edge='#526e68'
-  const {rails,posts,wingZ,tip,edge:deckZ,modern,volumes,sw}=data.outdoor
+  const {rails,posts,wingZ,tip,edge:deckZ,modern,volumes,sw,pond}=data.outdoor
+  const east=pond?volumes[0].x1:2
   const previous=frame
   frame=modern?sheet(data,l):null
   const yardEdge=modern?frame.top:Math.min(tip,deckZ)
@@ -205,10 +216,11 @@ export function planView(el,onMove){
    }
    s+=wall(last,b)+'</g>'
   }
-  if(sw&&!l){
-   s+=bayArrows(data)
-   s+='<style>[data-overview="on"] .plan-detail,[data-overview="off"] .plan-summary{display:none}[data-overview="on"] .plan-size text{font-size:2.45px}</style><g class="plan-size">'
-   if(opt.dims)s+=upperOutline(volumes,opt.labels)
+  const overview=sw&&(!l||pond)
+  if(overview){
+   if(!l)s+=bayArrows(data)
+   s+=`<style>[data-overview="on"] .plan-detail,[data-overview="off"] .plan-summary{display:none}[data-overview="on"] .plan-size text{font-size:${l?1.78:2.45}px}</style><g class="plan-size">`
+   if(opt.dims&&!l)s+=upperOutline(data.outdoor,opt.labels)
    s+='</g><g class="plan-detail">'
   }
   for(let {x,z,name,id,x1,z1,x2,z2,l:fl} of data.rooms)if(fl===l&&opt.labels){
@@ -216,7 +228,7 @@ export function planView(el,onMove){
    let dim=opt.dims&&!['stair','landing','vest'].includes(id)
    if(id==='stair'||id==='landing'){s+=label(7.8,2,l?'DN':'UP',1.12);continue}
    let num=`${feet(x2-x1)} × ${feet(z2-z1)}`
-   const vertical=id==='passage'||(modern&&x2-x1<8&&z2-z1>x2-x1+2)
+   const vertical=id==='passage'||(pond&&['westDeck','westPatio'].includes(id)&&x2-x1<=10)||(modern&&x2-x1<8&&z2-z1>x2-x1+2)
    if(modern){
     x=Math.min(x2,Math.max(x1,x));z=Math.min(z2,Math.max(z1,z))
     const across=vertical?x2-x1:z2-z1
@@ -238,16 +250,26 @@ export function planView(el,onMove){
    if(dim)s+=label(x,z+1.14,num,modern?Math.min(1.15,available/(num.length*.57)):1.15,'#4c6960')
    if(vertical)s+='</g>'
   }
-  if(sw&&!l){
+  if(overview){
    s+='</g><g class="plan-summary">'
-   if(opt.labels)s+=overviewLabels(data.rooms)
+   if(opt.labels)s+=overviewLabels(data.rooms,l)
    s+='</g><g class="plan-size">'
   }
   if(opt.dims){
    const dim=(x,z,e,text)=>line(x,z,e,z,edge,.076)+line(x-.36,z+.42,x+.36,z-.42,edge,.12)+line(e-.36,z+.42,e+.36,z-.42,edge,.12)+label((x+e)*.5,z-.59,text,1.27)
-   if(modern&&l&&volumes.length>1&&volumes.every(v=>v.x2-v.x1>=5)){
+   if(pond&&l){
+    // The long bedroom wall stays 36 ft. Dimension the two actual yard
+    // wings, the total glass frontage and the step between the two faces.
+    const front=volumes[0],west=volumes.at(-1)
+    s+=dim(east,yardEdge-2,38,feet(38-east))
+    for(const v of volumes)s+=dim(v.x1,yardEdge+.4,v.x2,feet(v.x2-v.x1))
+    if(west.z1>front.z1){
+     const step=west.z1-front.z1
+     s+=`<g transform="translate(${frame.left-.4},${front.z1}) rotate(90)">${dim(0,0,step,feet(step)+(step>=10?' offset':''))}</g>`
+    }
+   }else if(modern&&l&&volumes.length>1&&volumes.every(v=>v.x2-v.x1>=5)){
     for(const v of volumes)s+=dim(v.x1,yardEdge-2,v.x2,feet(v.x2-v.x1))
-   }else s+=dim(2,yardEdge-2,38,sw&&!l?'36′ upper':'36′')
+   }else s+=dim(east,yardEdge-2,38,feet(38-east)+(sw&&!l?' upper':''))
    s+=dim(l?2:-42,l?(modern?frame.bottom+2.8:15):25,38,l?'36′':sw?'80′ × 40′':'80′')
    if(sw&&l){
     const end=data.outdoor.westEdge
@@ -260,9 +282,9 @@ export function planView(el,onMove){
    const rear=l?(modern?frame.rear:wingZ):-20,depth=(l?12:20)-rear
    if(!sw||l)s+=`<g transform="translate(${modern?frame.left-3:l?-1:-45},${rear}) rotate(90)">${dim(0,0,depth,feet(depth))}</g>`
   }
-  s+=label(modern?20:l?19:-11,yardEdge-5.4,'BACKYARD · SOUTH',1.15,'#526c61')
+  s+=label(pond?(east+38)/2:modern?20:l?19:-11,yardEdge-5.4,'BACKYARD · SOUTH',1.15,'#526c61')
   s+=label(l?19:3,l?(modern?frame.bottom+5.8:18):29,'STREET · NORTH',1.15,'#526c61')
-  if(sw&&!l)s+='</g>'
+  if(overview)s+='</g>'
   el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" aria-label="${l?'Upper':'Main'} floor schematic in feet">${s}</svg>${compass}`
   svg=el.firstElementChild
   const boundsChanged=!!previous!==!!frame||(frame&&Object.keys(frame).some(k=>previous[k]!==frame[k]))

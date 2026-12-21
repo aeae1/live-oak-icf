@@ -50,7 +50,7 @@ export function cpuRender(scene,camera,sun,canvas,out,status,valid,failed,total=
  const workers=[],pool=Math.min(phones?2:4,Math.max(1,(navigator.hardwareConcurrency||3)-1))
  const budget=total===4?(phones?260000:420000):total===16?(phones?430000:810000):(phones?670000:1500000),k=Math.min(1,Math.sqrt(budget/(canvas.width*canvas.height)))
  const width=Math.round(k*canvas.width),height=Math.round(k*canvas.height)
- const view={sky:panorama(scene),origin:camera.position.toArray(),forward:camera.getWorldDirection(camera.position.clone()).toArray(),up:camera.up.clone().set(0,1,0).applyQuaternion(camera.quaternion).toArray(),right:camera.up.clone().set(1,0,0).applyQuaternion(camera.quaternion).toArray(),sun:sun.clone().normalize().toArray(),width,height,tan:Math.tan(camera.fov*Math.PI/360)}
+ const view={duskLights:scene.userData?.duskLights,sky:panorama(scene),origin:camera.position.toArray(),forward:camera.getWorldDirection(camera.position.clone()).toArray(),up:camera.up.clone().set(0,1,0).applyQuaternion(camera.quaternion).toArray(),right:camera.up.clone().set(1,0,0).applyQuaternion(camera.quaternion).toArray(),sun:sun.clone().normalize().toArray(),width,height,tan:Math.tan(camera.fov*Math.PI/360)}
  const geo=geometryForCPU(scene),acc=new Float32Array(width*height*3)
  const ctx=out.getContext('2d');out.width=width;out.height=height;const buf=ctx.createImageData(width,height)
  let done=false,pass=0,i=0,completed=0,last=0
@@ -101,7 +101,7 @@ export function cpuRender(scene,camera,sun,canvas,out,status,valid,failed,total=
  }
  try{
   for(let i=0;i<pool;i++){
-   let worker=new Worker(new URL('./cpu-worker.js?v=3',import.meta.url),{type:'module'})
+   let worker=new Worker(new URL('./cpu-worker.js?v=5',import.meta.url),{type:'module'})
    workers.push(worker);worker.onmessage=e=>receive(e,worker);worker.onerror=abort
    const geometry=i===pool-1?geo:geo.slice()
    worker.postMessage({geometry,view},[geometry.buffer]);dispatch(worker)

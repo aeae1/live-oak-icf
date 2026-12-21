@@ -1,3 +1,4 @@
+import {pondRoof,planes} from './pondroof.js?v=5'
 // Upper-level standing-seam roofs. Coordinates are feet, including ordinates in
 // the roof sections. Repeating an x value draws a vertical clerestory step.
 const X=0.2, U=39.8, street=13.55, skin=.36
@@ -81,6 +82,7 @@ function section(data){
  return {id,strips,strip,volumes,overhang,runs}
 }
 export function ceiling(data,x,z){
+ if(data.outdoor.pond)return planes(data.outdoor).height(x,z)-skin
  return section(data).strip(x).y(x,z)-skin
 }
 
@@ -118,6 +120,7 @@ function along(p,x,z,u,v){
 }
 
 export function roofStudy({data,b,beam,face,panel,seam,timber,metal,iron,ivory,stone,glass,rib}){
+ if(data.outdoor.pond)return pondRoof({data,b,beam,face,panel,seam,timber,metal,iron,ivory,stone,glass,rib})
  const {id,strips,strip,volumes,runs}=section(data)
  const cap=(x,z)=>strip(x).y(x,z)-skin
  const lower=([x,y,z],d)=>[x,y-d,z]

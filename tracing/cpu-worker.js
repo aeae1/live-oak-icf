@@ -1,4 +1,4 @@
-import {makeWorld,traceTile,denoise} from './cpu-kernel.js?v=3'
+import {makeWorld,traceTile,denoise} from './cpu-kernel.js?v=5'
 let world,view
 self.onmessage=({data:d})=>{
  if(d.geometry){world=makeWorld(d.geometry);view=d.view;return}

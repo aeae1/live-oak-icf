@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
-import {build} from './architecture.js?v=4'
-import {makeSunCheck} from './suncheck.js?v=4'
+import {build} from './architecture.js?v=5'
+import {makeSunCheck} from './suncheck.js?v=5'
 
 // The analysis mesh omits railings, furnishings and garden geometry. Use
 // a separate surface for the results so the architectural model stays intact.

@@ -71,7 +71,11 @@ int main(int argc,char**argv){
   }
  }
  if(mode=="front"){center={10,12.7,13};eye=center+V{-55,31,180};span=126;}
- if(argc>=8&&atoi(argv[7])==2){
+ bool pond=argc>=12&&atoi(argv[7])==3;
+ bool dusk=pond&&mode=="rear";
+ float east=pond?atof(argv[8]):0, joint=pond?atof(argv[9]):0;
+ float dining=pond?atof(argv[10]):0, lounge=pond?atof(argv[11]):0;
+ if(argc>=8&&atoi(argv[7])>=2){
   float lo=atof(argv[3]),z=atof(argv[4]),hi=atof(argv[5]),mid=(lo+hi)*.5f;
   if(mode=="front"){
    center={-18.0f,11.5f,15};eye=center+V{-21,28,225};span=149;
@@ -79,6 +83,14 @@ int main(int argc,char**argv){
    center={mid,11.5f,.5f*(z+6)};
    eye=center+V{9,202,-115};
    span=max(92.f,max((hi-lo)*1.28f,(12-z)*1.75f+11.f));
+  }else if(dusk){
+   center={18+.52f*(hi-46)+.40f*(lo+8),11.55f,-19};
+   eye=center+V{33,-6.55f,-69};
+   span=78+1.06f*(hi-46)+.99f*(-lo-8)+1.3f*max(0.f,-z-41);
+  }else if(pond){
+   center={17+.53f*(mid-18),11,-16+.31f*(z+41)};
+   eye=center+V{95,81,-132};
+   span=max(112.f,105.f+max(0.f,hi-46)*.75f+max(0.f,-z-40)*.45f+max(0.f,-8-lo)*.48f);
   }else{
    center={24+.6f*(mid-26),11.4f,-19+.33f*(z+41)};
    eye=center+V{119,53,-144};
@@ -86,7 +98,16 @@ int main(int argc,char**argv){
   }
  }
  Camera cam(eye,center,W,H,W*sqrtf(dot(eye-center,eye-center))/span);
- V light=norm({.78f,.99f,mode=="front"?.65f:-.65f}); Camera sun(center+light*170,center,S,S,S/(argc>=8&&atoi(argv[7])==2?175.f:99.f),true);
+ V light=norm({.78f,.99f,mode=="front"?.65f:-.65f}); Camera sun(center+light*170,center,S,S,S/(argc>=8&&atoi(argv[7])>=2?175.f:99.f),true);
+ // The low rear camera intersects the large triangles of the lawn.
+ // Seed its visible plane analytically, so near clipping leaves no gaps.
+ if(dusk){
+  faces.push_back({{0,1,0},{.17,.32,.14},0});
+  for(int y=0;y<H;y++){
+   float iz=-(cam.f.y+cam.u.y*((y-cam.h)/cam.zoom))/(eye.y+.55f);
+   if(iz>1.f/129)fill_n(&pix[y*W],W,Pix{iz,0});
+  }
+ }
  Tri t;
  while(fread(&t,sizeof(Tri),1,stdin)==1){
   int id=faces.size();V n=norm(cross(t.b-t.a,t.c-t.a));if(dot(n,eye-t.a)<0)n=n*-1;
@@ -95,9 +116,27 @@ int main(int argc,char**argv){
   if(t.type!=1)draw(sun,t,id,sm.data());
  }
  vector<unsigned char> rgb(W*H*3/4);
+ // A soft blue hour sky and distant trees. Break up the crowns at three
+ // scales so the illustrated skyline stays legible at card size.
+ vector<float> tree(W);
+ if(dusk)for(int x=0;x<W;x++){
+  float t=0;
+  for(int size:{170,49,13,4}){
+   int k=x/size;float f=x/float(size)-k;
+   float l=rand1(117*size+k),r=rand1(117*size+k+1);
+   t+=(l+(r-l)*f*f*(3-2*f)-.5f)*sqrtf(size)*5;
+  }
+  tree[x]=.535f*H+t;
+ }
  auto shade=[&](int x,int y)->V{
   int i=x+W*y;Pix px=pix[i];
   V color=mix({.83,.89,.90},{.995,.978,.933},sat(float(y)/H*3));
+  if(dusk){
+   float v=float(y)/H;
+   color=mix({.43,.57,.75},{.85,.889,.95},sat(v*1.6f));
+   if(y>tree[x])color=mix({.24,.316,.293},{.105,.16,.15},sat((y-tree[x])/100.f))*(1+.18f*(rand1(i)-.5f));
+  }
+  bool behind=gl[i].id>=0&&gl[i].iz>px.iz;
   float z=10000;
   if(px.id>=0){
    z=1.f/px.iz; Face face=faces[px.id];V n=face.n,P=cam.world(x,y,z),c=face.col;
@@ -132,19 +171,49 @@ int main(int argc,char**argv){
    }
    float amb=.36f+.24f*n.y;
    V linear=c*(V{.95,1.01,1.08}*amb+V{1.05,1,.87}*(1.18f*lightlevel*diff));
+   if(dusk){
+    // One broad source inside each wing plus warm pools below the overhang.
+    auto glow=[&](V pos,float radius){
+     V d=P-pos;return radius*radius/(radius*radius+dot(d,d));
+    };
+    float west=glow({30,18,lounge+5},7.8f)+glow({14,18,lounge+5},7);
+    float eastGlow=glow({(east+joint)/2,18,dining+6},8);
+    float court=glow({0,6,-25},5)+glow({12,6,-23},4)+glow({29,7,-23},5);
+    bool upper=P.y>11.45f;
+    float lamp=upper?(west+eastGlow)*.58f:court*.72f;
+    if(behind)lamp+=upper?.75f:.63f;
+    if(!behind&&upper&&n.y>-.45f)lamp*=.16f;
+    V ambient=V{.42,.58,.85}*(.44f+.25f*n.y+.23f*diff*lightlevel);
+    linear=c*(ambient+V{1,.53,.135}*lamp)+V{.018,.023,.03};
+    if(P.y<-.52f){
+     float grass=rand1(i)*.37f+rand1(y/3)*.067f+cosf(P.x*1.3f+P.z*.48f)*.019f;
+     linear=V{.085,.18,.089}*(.31f+grass+.36f*lightlevel+.39f*sat((111-z)/74));
+    }
+   }
    if(face.mat==3)linear={1,.88,.6};
    linear=linear*max(.28f,1.f-.139f*ao);
    color={sqrtf(linear.x),sqrtf(linear.y),sqrtf(linear.z)};
    float gray=dot(color,{.30,.55,.15});
    color=mix(color,{gray,gray,gray},.205f);
-   color=mix(color,{.95,.95,.91},.052f+.36f*sat((z-92)/55));
-   if(P.y<-.5f){edge*=.13f;color=mix(color,{.94,.935,.87},.42f);}
+   if(dusk){
+    color=mix(color,{.46,.56,.69},.16f*sat((z-100)/55));
+    if(P.y<-.52f)edge*=.04f;
+   }else{
+    color=mix(color,{.95,.95,.91},.052f+.36f*sat((z-92)/55));
+    if(P.y<-.5f){edge*=.13f;color=mix(color,{.94,.935,.87},.42f);}
+   }
    color=mix(color,{.105,.137,.153},edge*.74f);
   }
-  if(gl[i].id>=0&&gl[i].iz>px.iz){
+  if(behind){
    V P=cam.world(x,y,1/gl[i].iz),n=faces[gl[i].id].n;
    float fade=.24f+.28f*sat((P.y-12)/13.f)+.27f*(1-abs(dot(cam.f,n)));
-   color=mix(color,mix({.42,.575,.625},{.78,.87,.905},sat(P.y/25.f)),fade);
+   if(dusk){
+    float glass=abs(dot(n,cam.f)),sky=sat((P.y-16)/7);
+    V reflection=mix({.19,.31,.37},{.56,.70,.875},sky);
+    color=mix(color,reflection,.20f+.33f*(1-glass)+.13f*sky);
+    float lit=sat((P.y-11)/3)*sat((24-P.y)/5);
+    color=color+V{.108,.058,.004}*(.45f+.55f*lit);
+   }else color=mix(color,mix({.42,.575,.625},{.78,.87,.905},sat(P.y/25.f)),fade);
   }
   float grain=(rand1(i)-.5f)*.039f;
   return color+V{grain,grain,grain};

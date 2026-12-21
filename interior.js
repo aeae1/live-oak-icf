@@ -2,11 +2,15 @@
 // The stair, bedroom hall and bedroom walls stay fixed in every study.
 export function interior(data,opt={}){
  const {outdoor,rooms,walls,furniture}=data
- const {volumes,side,sw}=outdoor
+ const {volumes,side,sw,pond}=outdoor
+ // Lower the opening heads as one line, so the clear strip above the
+ // beams follows the crossing roofs without interrupting the door tracks.
+ const head=pond?8.45:10.42,top=pond?8.95:11
+ if(pond)for(const w of walls)if(w.l===1)w.h=Math.min(top,w.h)
  const left=side==='left',kitchen=left?volumes.at(-1):volumes[0]
  const X=x=>left?40-x:x
- const wall=(axis,p,a,b,op=[],t=.42,h=10.4,mat='plaster')=>walls.push({l:1,axis,p,a,b,op,t,h,mat})
- const win=(a,b,s=0,h=10.42,k='panorama')=>[a,b,s,h,k]
+ const wall=(axis,p,a,b,op=[],t=.42,h=pond?top:10.4,mat='plaster')=>walls.push({l:1,axis,p,a,b,op,t,h,mat})
+ const win=(a,b,s=0,h=head,k='panorama')=>[a,b,s,h,k]
  const f=(kind,x,z,w,d,rot=0,v=0)=>furniture.push({l:1,kind,x,z,w,d,rot,v})
  const room=(id,name,x1,z1,x2,z2,desc,x=(x1+x2)/2,z=(z1+z2)/2)=>rooms.push({l:1,id,name,x1,z1,x2,z2,desc,x,z,type:'room'})
  const inset=(a,b)=>Math.max(...volumes.filter(v=>v.x1<b&&v.x2>a).map(v=>v.z1))
@@ -15,10 +19,10 @@ export function interior(data,opt={}){
  // return glass sits just inside the deeper wing and meets both headers.
  for(const [i,v] of volumes.entries()){
   const {x1,x2,z1}=v,prev=volumes[i-1]
-  wall('x',z1+.3,x1,x2,[win(x1+.58,x2-.58,0,10.42,v===kitchen?'panorama':'high')],.6,11,'timber')
+  wall('x',z1+.3,x1,x2,[win(x1+.58,x2-.58,0,head,v===kitchen?'panorama':'high')],.6,top,'timber')
   if(!prev||prev.z1===z1)continue
   const a=Math.min(prev.z1,z1)+.6,b=Math.max(prev.z1,z1)+.6
-  wall('z',x1+(prev.z1<z1?-.3:.3),a,b,b-a>=2.5?[win(a+.18,b-.72)]:[],.6,11,'timber')
+  wall('z',x1+(prev.z1<z1?-.3:.3),a,b,b-a>=2.5?[win(a+.18,b-.72)]:[],.6,top,'timber')
  }
 
  // The SW studies keep all services off the west glass. A four-foot
@@ -35,22 +39,41 @@ export function interior(data,opt={}){
  f('vanity',bx+2.07,bz+1.18,3.17,1.82)
  f('toilet',back-1.59,-5.46,1.5,2.53,-90)
 
- // The dining end is open to the kitchen. In shorter bays the table sits
- // nearer to the garden glass and a narrower crosswise island preserves the aisle.
  const front=kitchen.z1,style=opt.kitchenette||'wall'
- const tableZ=front+Math.min(sw?7.35:6.3,5.18+(-front-22)*(sw?.36:.24))
- const tablePos=sw&&!left?Math.min(10,kitchen.x2-6.86):X(10)
- const split=Math.min(-12,Math.max(-20,Math.round(tableZ+5)))
+ const lengthwise=pond&&front<=-26
+ const east=kitchen.x1,west=kitchen.x2
+ // In the deeper dining wings the table and its long pendant run north
+ // to south, parallel to the glass return. The short variants run across
+ // the bay, keeping a path between the kitchenette and the end chairs.
+ const halfTable=lengthwise?5.5:3.8
+ const tableZ=front+(pond
+  ?halfTable+2.18+Math.min(1.16,(-front-23)*.145)
+  :Math.min(sw?7.35:6.3,5.18+(-front-22)*(sw?.36:.24)))
+ const tablePos=pond?(east+west)/2+(lengthwise?-.52:.18):sw&&!left?Math.min(10,kitchen.x2-6.86):X(10)
+ const split=pond?Math.round((tableZ+halfTable+1.63)*4)/4:Math.min(-12,Math.max(-20,Math.round(tableZ+5)))
  const start=tableZ+4.25
- const runStart=Math.max(-19.5,start),runEnd=Math.min(-7.22,runStart+10.2)
+ const runStart=pond?Math.max(-18.2,tableZ+halfTable+.62):Math.max(-19.5,start)
+ const runEnd=pond?-7.97:Math.min(-7.22,runStart+10.2)
  const westKitchen=left&&sw
  const sink=westKitchen?(bz-7)/2:(runStart+runEnd)/2
- const barX=left?24:2
- const brief=style==='peninsula'?'A breakfast bar turns out from the sink wall. Stools look toward the dining table.':style==='island'?'A freestanding island gives the kitchenette its own counter seating.':'Cabinets, open shelving, a sink and refrigeration share a wall. The center stays open.'
- room('bar','Kitchenette',barX,split,left?38:sw?16:18,-4,brief,X(10.9),style==='island'?-6.13:(split-4)/2)
- room('corner','Corner dining',left?24:2,front,left?38:sw?16:18,split,'Eight places beneath a long pendant with views through glass on two sides.',tablePos,tableZ)
- f('dining',tablePos,tableZ,11,7.6,0,4)
- if(westKitchen){
+ const barX=pond?east:left?24:2,barEnd=pond?west:left?38:sw?16:18
+ const brief=style==='peninsula'?(pond?'A breakfast bar turns out from the sink wall, with stools between the counter and dining table.':'A breakfast bar turns out from the sink wall. Stools look toward the dining table.'):style==='island'?'A freestanding island gives the kitchenette its own counter seating.':'Cabinets, open shelving, a sink and refrigeration share a wall. The center stays open.'
+ room('bar','Kitchenette',barX,split,barEnd,-4,brief,pond?(east+west)/2:X(10.9),!pond&&style==='island'?-6.13:(split-4)/2)
+ room('corner','Corner dining',barX,front,barEnd,split,pond?'Eight places by the south glass. The west return looks across the terrace to the lounge.':'Eight places beneath a long pendant with views through glass on two sides.',tablePos,tableZ)
+ f('dining',tablePos,tableZ,11,7.6,lengthwise?90:0,4)
+ if(pond){
+  // Keep the east-side counter against a solid panel and lower the window
+  // beside the dining table. The north return closes against the stair core.
+  wall('z',east+.5,front+.6,-5,[win(front+1.08,runStart-.52,.8,head,'high')],1,top,'timber')
+  wall('x',-4.5,east,2,[],1,top,'ivory')
+  wall('z',2.5,-4,11,[],1,top,'ivory')
+  f('counter',east+2.21,sink,runEnd-runStart,2.35,90)
+  f('fridge',east+2.21,-6.55,2.62,2.32,90)
+  const size=Math.min(4.35,(-5-tableZ-halfTable)*.39)
+  const middle=(tableZ+halfTable-5)/2
+  if(style==='island')f('island',east+Math.min(11,west-east-5.92),middle,5.86,size)
+  if(style==='peninsula')f('island',east+7.08,Math.min(middle,-8.08-size/2),7.34,size,180)
+ }else if(westKitchen){
   // Turn the wet bar inboard onto the bath wall. A continuous path runs
   // past the island and reaches the sliders from either end of the room.
   f('counter',ex+1.39,sink,-bz-7,2.35,90)
@@ -72,12 +95,12 @@ export function interior(data,opt={}){
 
  // The side gable sits on the low-X side. Lift its adjoining glass above
  // the roof. Leave the kitchen wall solid behind the upper shelves.
- for(const low of [true,false]){
+ for(const low of pond?[false]:[true,false]){
   const z=(low?volumes[0]:volumes.at(-1)).z1,op=[]
   if(sw&&!low){
    // Keep both panes full height and put the single cedar break on the
    // guest-room partition. The timber wall type extends transoms to the roof.
-   wall('z',37.5,z+.6,11,[win(z+.72,-.22),win(.22,10.81)],1,11,'timber')
+   wall('z',37.5,z+.6,11,[win(z+.72,-.22),win(.22,10.81)],1,top,'timber')
    continue
   }
   const sill=low?3.6:.72
@@ -159,6 +182,15 @@ export function interior(data,opt={}){
   Dining:westKitchen?roomCam(27.88,tableZ+9.42,31.36,tableZ-.72,16.48):roomCam(X(seeCorner?6.63:15.61),tableZ+9.42,X(seeCorner?11.12:9.38),tableZ-.72,16.48),
   Kitchenette:westKitchen?roomCam(35.84,front+2.16,26.4,sink,15.95):roomCam(sw?Math.min(kitchen.x2-1.05,16.2):X(16.2),front+2.16,X(5.97),sink,15.95),
   Lounge:roomCam(left?14.12:sw?25.18:16.28,-5.26,tableX,center-.85,15.64)
+ }
+ if(pond){
+  // Across the near end of the table toward both glass walls and the
+  // outdoor stair. Place the eye beyond the end of the counter.
+  const eyeX=east+(lengthwise||style==='peninsula'?1.8:4.51)
+  const eyeZ=tableZ+(lengthwise?5.3:style==='peninsula'?3.28:7.78)
+  outdoor.cameras.Dining=roomCam(eyeX,eyeZ,tablePos+1.46,tableZ-.56,16.22)
+  outdoor.cameras.Kitchenette=roomCam(west-1.53,tableZ+3.8,east+3.27,sink,15.97)
+  outdoor.cameras.Lounge=roomCam(26.1,-1.74,tableX+1.45,center-1.77,16.28)
  }
  return data
 }

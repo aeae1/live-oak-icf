@@ -1,6 +1,6 @@
-import {northGarage} from './northgarage.js?v=4'
-import {forms} from './forms.js?v=4'
-import {interior} from './interior.js?v=4'
+import {northGarage} from './northgarage.js?v=5'
+import {forms} from './forms.js?v=5'
+import {interior} from './interior.js?v=5'
 
 const rect=(x1,z1,x2,z2)=>({x1,z1,x2,z2})
 const sorted=a=>[...new Set(a)].sort((a,b)=>a-b)
@@ -68,17 +68,23 @@ export function remodel(data,opt){
  data.furniture=data.furniture.filter(f=>f.l?f.z>=0:f.z>=-20)
  if(design.sw)northGarage(data,design)
  const {rooms,walls,slabs,furniture}=data
- let prev=2
+ const east=design.east??2
+ let prev=east
  const volumes=runs.map(([end,d])=>{const r=rect(prev,-d,end,12);prev=end;return r})
  for(const v of volumes)slabs.push({...v,z2:-4,l:1,material:'floor'})
  const deck=[],patio=[]
- const stops=sorted([2,...runs.map(r=>r[0]),...edges.map(e=>e[0])])
+ const stops=sorted([east,...runs.map(r=>r[0]),...edges.map(e=>e[0])])
  for(let i=1;i<stops.length;i++){
   const a=stops[i-1],b=stops[i],outer=-edges.find(([x])=>x>=b)[1],inner=volumes.find(r=>r.x2>=b).z1
   deck.push(rect(a,outer,b,inner))
  }
- prev=2
- for(const [end,d] of edges){patio.push(rect(prev,-d,end,-20));prev=end}
+ prev=east
+ // At Far Pond the lower paving extends past the upper rail. Retain
+ // a full dining court here even on the narrowest upper terraces.
+ for(const [end,d] of edges){
+  patio.push(rect(prev,design.pond?Math.min(-31,-d):-d,end,-20))
+  prev=end
+ }
  for(const [a,e,h,t] of sides){const r=rect(a,-t,e,-h);deck.push(r);patio.push(r)}
  slabs.push(...deck.map(r=>({...r,l:1,material:'deck'})),...patio.map(r=>({...r,l:0,material:'terrace'})))
  const {stairs,landings,gaps,boxes}=runStairs(heads),rails=perimeter(deck,volumes,gaps)
@@ -96,9 +102,10 @@ export function remodel(data,opt){
   for(let i=0;i<=n;i++)post(x+(X-x)*i/n,z+(Z-z)*i/n)
  }
  for(const v of volumes)if(v.z1<-21){post(v.x1,v.z1);post(v.x2,v.z1)}
- const upperArea=area(volumes)
+ const upperArea=area(volumes)-(2-east)*16
  const o=data.outdoor={modern:true,volumes,stairs,landings,rails,posts,side,profile:opt.profile||profile,upperArea,grossArea:3140+upperArea,deckArea:area(deck),terraceArea:area(patio),bounds}
  if(design.sw)Object.assign(o,{sw:true,westEdge:design.sides[0][1],garage:data.garage,garageRoof:design.garageRoof,shade:design.shade})
+ if(design.pond)Object.assign(o,{pond:true,drop:opt.drop??design.drop,lift:opt.lift??design.lift,eave:opt.eave??design.eave})
  interior(data,opt)
  const outdoorRoom=(id,name,l,r,desc)=>rooms.push({id,name,l,...r,x:middle(r.x1,r.x2),z:middle(r.z1,r.z2),desc,type:'outdoor'})
  function furnish(l,kind,x,z,w,d,rot=0){furniture.push({l,kind,x,z,w,d,rot,v:3})}
@@ -149,6 +156,15 @@ export function remodel(data,opt){
   furnish(0,kind,x,z,w,d,rot)
   return z
  }
+ if(o.pond){
+  const {x1,x2,z1}=volumes[0],x=x2-5
+  outdoorRoom('balcony','Dining balcony',1,rect(x1,-edges[0][1],x2,z1),'A smaller balcony beyond the corner dining table.')
+  outdoorRoom('terrace','Patio lounge',0,rect(x1,-edges[0][1],x2,-20),'Sheltered by the projecting dining wing.')
+  outdoorRoom('patioDining','Patio dining',0,rect(18,-31,38,-20),'Outdoor dining opens off the main kitchen.')
+  furnish(0,'sofa',x,-23.3,8,3.15,180)
+  furnish(0,'coffee',x,-26.5,4.5,2.25)
+  under(29,'dining',9.4,7.1)
+ }else{
  under(['62','83'].includes(design.id)?24.3:design.id==='67'?31.75:30,'dining',9.4,7.1)
  const low=minDepth(3,17)
  furnish(0,'sofa',design.id==='60'?7.85:9,design.id==='80'?-25.35:-23.85,8,3.15,180)
@@ -156,6 +172,7 @@ export function remodel(data,opt){
  if(low>=33)furnish(0,'chair',13.4,-29.9,3.15,3.15,-48)
  outdoorRoom('terrace','Covered patio',0,rect(2,-low,17,-20),'Outdoor seating below the sun deck and the dining wing.')
  outdoorRoom('patioDining','Patio dining',0,rect(23,-minDepth(23,37),38,-20),'The main kitchen opens out to this shaded table.')
+ }
  if(o.sw){
   const width=design.sides[0][1]-38,outer=38+width
   const westStart=Math.max(-design.sides[0][3],-20,sunZone.x2>38?sunZone.z2:-100)
@@ -175,5 +192,9 @@ export function remodel(data,opt){
   o.cameras['SW corner']={eye:[34.8,16.9,zWest+6.8],target:[38.2,16.2,zWest+1.7]}
  }
  o.cameras.Terrace={eye:[cx+(cx>20?1:-1)*2,16.9,cz-2.3],target:[side==='right'?11:29,16.4,(side==='right'?volumes[0]:volumes.at(-1)).z1+3.8]}
+ if(o.pond){
+  const [dining,west]=volumes
+  o.cameras.Terrace={eye:[36.2,16.65,west.z1-5.4],target:[dining.x2-2,16.2,dining.z1+4]}
+ }
  return data
 }

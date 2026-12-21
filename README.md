@@ -1,26 +1,38 @@
 # Live Oak House
 
-[Explore the gallery](https://aeae1.github.io/live-oak-icf/?v=4&view=Ideas) · [Compare street elevations](https://aeae1.github.io/live-oak-icf/?v=4&view=Ideas&angle=front) · [Compare deck sunlight](https://aeae1.github.io/live-oak-icf/?v=4&view=Ideas&angle=sun)
+[Explore the gallery](https://aeae1.github.io/live-oak-icf/?v=5&view=Ideas) · [Compare rooflines](https://aeae1.github.io/live-oak-icf/?v=5&view=Ideas&angle=roof) · [Compare street elevations](https://aeae1.github.io/live-oak-icf/?v=5&view=Ideas&angle=front) · [Compare deck sunlight](https://aeae1.github.io/live-oak-icf/?v=5&view=Ideas&angle=sun)
 
 A browser-based design study for a Texas Hill Country home with insulated concrete form (ICF) exterior walls. North is the front door and street. South is the yard. Looking at the house from the yard, west is on the left and east is on the right.
 
-[![Study 73 from the southwest](previews/yard/73.webp)](https://aeae1.github.io/live-oak-icf/?v=4&idea=73&view=Deck)
+[![Study 97 from the southwest at dusk](previews/yard/97.webp)](https://aeae1.github.io/live-oak-icf/?v=5&idea=97&view=Dusk)
+
+## Far Pond studies, 97 through 112
+
+[Study 97](https://aeae1.github.io/live-oak-icf/?v=5&idea=97&view=Dusk) follows the proportions of the garden side of [Far Pond by Bates Masi + Architects](https://www.archdaily.com/503273/far-pond-bates-masi-architects). I estimated the 30 ft lounge frontage, 16 ft dining wing, 16 ft projection and 8 ft deck return from the [published plan and its scale bar](https://images.adsttc.com/media/images/5368/2d06/c07a/80b5/c500/001d/large_jpg/plans.jpg?1399336187). Roof heights, slopes, glazing and overhangs are interpretations of the [exterior and interior photographs](https://homeworlddesign.com/far-pond-house-renovated/). The model keeps the larger Hill Country plan, north-facing three-car garage and southwest wrap.
+
+- Compare [Dusk](https://aeae1.github.io/live-oak-icf/?v=5&idea=97&view=Dusk) with [Lawn](https://aeae1.github.io/live-oak-icf/?v=5&idea=97&view=Lawn) from the same spot. The long roof slopes down toward the inside corner. The [dining room](https://aeae1.github.io/live-oak-icf/?v=5&idea=97&view=Dining) projects toward the lawn under a separate roof.
+- In [Roof](https://aeae1.github.io/live-oak-icf/?v=5&view=Ideas&angle=roof), compare [100](https://aeae1.github.io/live-oak-icf/?v=5&idea=100&view=Roof) with a continuous deck edge, [108](https://aeae1.github.io/live-oak-icf/?v=5&idea=108&view=Roof) with split stairs and [112](https://aeae1.github.io/live-oak-icf/?v=5&idea=112&view=Dusk) with a steeper lounge roof above a lower dining wing.
+- Open **Design options** to change the slopes and lounge overhang in half-foot steps. In the JSON, `drop` is the rise from the joint toward the west, `lift` the rise across the dining wing and `eave` the lounge overhang facing the yard. Values are in feet.
+
+Study 97 measures 4,478 ft² across both floors, with a separate 600 ft² deck and a 936 ft² garage. The 16 options range from 4,440 to 4,499 ft² inside with decks from 600 to 1,036 ft². The [upper plan](https://aeae1.github.io/live-oak-icf/?v=5&idea=97&view=Plan) shows the corner table, kitchenette, lounge, bedrooms and stairs.
+
+[![Study 73 from the southwest](previews/yard/73.webp)](https://aeae1.github.io/live-oak-icf/?v=5&idea=73&view=Deck)
 
 ## Southwest terraces, 73 through 96
 
 All 24 studies put three north-facing garage doors at the northeast corner. A new mudroom connects to the foyer, and the kitchen opens west to a covered patio. Upstairs, full-height windows face south and continue along the west side past the guest room. A terrace connects the two sides. Floors range from 4,410 to 4,496 ft² combined. The 936 ft² garage and decks of 826 to 1,318 ft² are separate.
 
-- [73](https://aeae1.github.io/live-oak-icf/?v=4&idea=73&view=Deck) pairs inward slopes with a 12 ft west terrace and a straight stair off the corner. [Look out from the lounge](https://aeae1.github.io/live-oak-icf/?v=4&idea=73&view=SW%20corner).
-- [74](https://aeae1.github.io/live-oak-icf/?v=4&idea=74&view=Dining) places the dining table at the glass corner and moves the stairs to the west. [Compare the three gabled garage bays](https://aeae1.github.io/live-oak-icf/?v=4&idea=74&view=Front).
-- [91](https://aeae1.github.io/live-oak-icf/?v=4&idea=91&view=Deck) has the largest deck, a west pergola and two separate flights. [Walk along the west glass](https://aeae1.github.io/live-oak-icf/?v=4&idea=91&view=West%20deck).
+- [73](https://aeae1.github.io/live-oak-icf/?v=5&idea=73&view=Deck) pairs inward slopes with a 12 ft west terrace and a straight stair off the corner. [Look out from the lounge](https://aeae1.github.io/live-oak-icf/?v=5&idea=73&view=SW%20corner).
+- [74](https://aeae1.github.io/live-oak-icf/?v=5&idea=74&view=Dining) places the dining table at the glass corner and moves the stairs to the west. [Compare the three gabled garage bays](https://aeae1.github.io/live-oak-icf/?v=5&idea=74&view=Front).
+- [91](https://aeae1.github.io/live-oak-icf/?v=5&idea=91&view=Deck) has the largest deck, a west pergola and two separate flights. [Walk along the west glass](https://aeae1.github.io/live-oak-icf/?v=5&idea=91&view=West%20deck).
 
 In **Design options**, select west shading, the garage roof and its projection beyond the north wall. The JSON field garageZ is measured from the house centerline to the back of the garage. The front projects 6 ft plus garageZ. In **Ideas**, select **Front** to compare garage elevations and **Upstairs** to compare terrace outlines.
 
 ## Earlier rear terraces
 
-- [49](https://aeae1.github.io/live-oak-icf/?v=4&idea=49&view=Deck) pairs a west garden stair with an east dining wing and two inward sloping roofs. The glazed dining room projects 12 feet past the main rear wall. The lounge steps back 4 feet.
-- [49B](https://aeae1.github.io/live-oak-icf/?v=4&idea=49B&view=Plan) adds a 10 × 18 ft east terrace off the dining room, a 19 × 12 ft south seating area and an island kitchenette. [Look out across the table](https://aeae1.github.io/live-oak-icf/?v=4&idea=49B&view=Dining) or [see the entrance](https://aeae1.github.io/live-oak-icf/?v=4&idea=49B&view=Front). The upper bedrooms step back 8 feet from the main wall.
-- [57](https://aeae1.github.io/live-oak-icf/?v=4&idea=57&view=Sun) has a central stair between two garden-facing deck extensions and a sawtooth roof. Try **East** and **West** in the Sun view.
+- [49](https://aeae1.github.io/live-oak-icf/?v=5&idea=49&view=Deck) pairs a west garden stair with an east dining wing and two inward sloping roofs. The glazed dining room projects 12 feet past the main rear wall. The lounge steps back 4 feet.
+- [49B](https://aeae1.github.io/live-oak-icf/?v=5&idea=49B&view=Plan) adds a 10 × 18 ft east terrace off the dining room, a 19 × 12 ft south seating area and an island kitchenette. [Look out across the table](https://aeae1.github.io/live-oak-icf/?v=5&idea=49B&view=Dining) or [see the entrance](https://aeae1.github.io/live-oak-icf/?v=5&idea=49B&view=Front). The upper bedrooms step back 8 feet from the main wall.
+- [57](https://aeae1.github.io/live-oak-icf/?v=5&idea=57&view=Sun) has a central stair between two garden-facing deck extensions and a sawtooth roof. Try **East** and **West** in the Sun view.
 
 The second series includes 49 through 72 plus 49B. The original 01 through 48 retain their numbers. Use **Ideas** to compare yard, front and upper-floor images, or see estimates of sunlight. The gallery uses small stills generated from the 3D models. Only the **Concept** tab uses a fixed illustration.
 
@@ -28,13 +40,13 @@ The second series includes 49 through 72 plus 49B. The original 01 through 48 re
 
 1. Use the hearts to save a shortlist in this browser. **Copy favorites** copies the numbers and links. Open a card to preview it. **Keep** saves it locally. **Revert** returns to the previous design.
 2. Drag to orbit, right-drag to pan and scroll to zoom. On a phone use two fingers to pan or pinch. Scroll the camera strip sideways. The compass rose rotates with your heading. Floor plans keep the street at the bottom, with the north arrow pointing down.
-3. **Design options** includes one or two upper bedrooms, roof profile, kitchenette layout, rails, finishes, tree distance, sunlight and rendering quality. In studies 49–96 the study number sets the footprint and stair configuration. The original series also has deck depth, wrap width, projection and shade options.
+3. **Design options** includes one or two upper bedrooms, roof profile, kitchenette layout, rails, finishes, tree distance, sunlight and rendering quality. In studies 49–112 the study number sets the footprint and stair configuration. The original series also has deck depth, wrap width, projection and shade options.
 4. **Main floor** and **Upstairs** show cutaways. Select a room in **Floor plans** for its approximate dimensions. Use **Add pin** to attach suggestions to the model or drawing. **Notes** lets you revisit a saved view and copy suggestions. Coordinates stay fixed across design changes.
 5. **Project JSON** includes options, orientation, camera and notes. Copy it to share edits or paste a project to restore it. Import replaces local settings and notes with one level of undo. Earlier version 1 files retain their original footprint. A URL identifies a study and view. Use JSON to share custom changes.
 
 ## Sun and rendering
 
-The **Sun** camera compares direct light on the upper deck. Gold marks direct light and blue marks shade. Each sample represents a 6 × 6 in square. The gallery compares southwest and west for 73–96 and east and west for earlier studies, each with the sun 45° above the horizon. Change the sun height and clockwise azimuth in **Design options**. The model projects shadows from opaque building surfaces and overhead structures. It omits guardrails, furniture, glass, trees, terrain and weather. Results are instantaneous geometric estimates, not hours of sunlight or a site survey.
+The **Sun** camera compares direct light on the upper deck. Gold marks direct light and blue marks shade. Each sample represents a 6 × 6 in square. The gallery compares southwest and west for 73–112 and east and west for earlier studies, each with the sun 45° above the horizon. Change the sun height and clockwise azimuth in **Design options**. The model projects shadows from opaque building surfaces and overhead structures. It omits guardrails, furniture, glass, trees, terrain and weather. Results are instantaneous geometric estimates, not hours of sunlight or a site survey.
 
 **Render** starts a detailed image only when requested. The preview remains usable while background workers trace light. The finished image appears in the same window. **Stop**, camera motion or changing views cancels the job. Use **Back to 3D** after completion. Quick, Fine and Highest use 4, 16 and 64 samples per pixel with device-dependent resolution and final denoising. High quality may take several minutes. **Save current view** is available in Design options. Rendering is disabled on the analytical Sun diagram.
 
@@ -48,8 +60,8 @@ This is a schematic study. ICF details, support for the projecting rooms and roo
 
 The repository is a static site published from main. Run `python3 -m http.server 8000` in this directory and visit `http://localhost:8000`. No build is needed.
 
-- `house.js`, `forms.js`, `southwest.js`, `northgarage.js`, `alternatives.js` and `interior.js` describe walls, floor areas, decks and rooms. Positive X points west, positive Z north and Y up. Model units are feet.
-- `architecture.js`, `roofs.js`, `stairs.js`, `front.js`, `garden.js`, `furnish.js` and `dining.js` generate the scene. `viewer.js` handles cameras, preview and manual rendering. `app.js` handles notes, navigation and JSON.
+- `house.js`, `forms.js`, `farpond.js`, `southwest.js`, `northgarage.js`, `alternatives.js` and `interior.js` describe walls, floor areas, decks and rooms. Positive X points west, positive Z north and Y up. Model units are feet.
+- `architecture.js`, `pondroof.js`, `dusk.js`, `roofs.js`, `stairs.js`, `front.js`, `garden.js`, `furnish.js` and `dining.js` generate the scene. `viewer.js` handles cameras, preview and manual rendering. `app.js` handles notes, navigation and JSON.
 - `studies.js` defines stable IDs. `plans.js` and `symbols.js` draw the plans. `suncheck.js` and `sunview.js` compute and display sunlight. Run `node tools/stats.mjs` after geometry changes.
-- With Node 22.18 or later, g++ and libwebp development files, generate images with `node tools/render.mjs yard`, `node tools/render.mjs front` and `node tools/render.mjs upper`. Append `sw` to limit a run to 73–96 or `new` to include 49–96 and 49B. Run `node verify.mjs` for model, stair, furniture, plan and image checks.
+- With Node 22.18 or later, g++ and libwebp development files, generate images with `node tools/render.mjs yard`, `node tools/render.mjs front` and `node tools/render.mjs upper`. Append `pond` to limit a run to 97–112, `sw` for 73–96 or `new` for 49–112 including 49B. Generate the extra roof images with `node tools/render.mjs roof pond`. Run `node verify.mjs` for model, stair, furniture, plan and image checks.
 - `vendor/` contains Three.js and OrbitControls. `tracing/cpu*.js` contains the on-demand renderer. The former GPU integrator remains in the repository for reference and is never loaded by the viewer. Third-party notices are in the corresponding directories.

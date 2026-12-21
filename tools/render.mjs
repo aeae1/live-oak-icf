@@ -6,21 +6,26 @@ import {studies as designs} from '../studies.js'
 const here=path.dirname(fileURLToPath(import.meta.url)), base=new URL('../',import.meta.url).href
 const {layout}=await import(base+'house.js'),{build}=await import(base+'architecture.js'), {geometryForCPU}=await import(base+'tracing/cpu.js')
 global.document={createElement:()=>({getContext:()=>({fillRect(){},getImageData(){return {data:new Uint8ClampedArray(512*512*4)}},putImageData(){}})})}
-if(!fs.existsSync(here+'/sketch-bin')||fs.statSync(here+'/sketch-bin').mtimeMs<fs.statSync(here+'/sketch.cpp').mtimeMs) {
- const g=spawnSync('g++',['-O3','-ffast-math','-march=native',here+'/sketch.cpp','-o',here+'/sketch-bin',process.env.WEBP_LINK||'-lwebp'],{stdio:'inherit'})
+const bin=process.env.SKETCH_BIN||here+'/sketch-bin'
+if(!fs.existsSync(bin)||fs.statSync(bin).mtimeMs<fs.statSync(here+'/sketch.cpp').mtimeMs) {
+ const g=spawnSync('g++',['-O3','-ffast-math','-march=native',here+'/sketch.cpp','-o',bin,process.env.WEBP_LINK||'-lwebp'],{stdio:'inherit'})
  if(g.status)throw Error('Compile failed')
 }
-const mode=process.argv[2]==='upper'?'cut':process.argv[2]==='front'?'front':'rear'
-const dir=path.resolve(here,'../previews',mode==='cut'?'upper':mode==='front'?'front':'yard')
-const studies=designs.filter(s=>process.argv[3]==='sw'?s.sw:process.argv[3]!=='new'||s.options.form!=='original').filter(s=>!process.argv[4]||process.argv[4].split(',').includes(s.id)).map(({id,options})=>({id,...options}))
+const mode=process.argv[2]==='upper'?'cut':['front','roof'].includes(process.argv[2])?process.argv[2]:'rear'
+const dir=path.resolve(process.env.PREVIEW_DIR||here+'/../previews',mode==='cut'?'upper':mode==='rear'?'yard':mode)
+const studies=designs.filter(s=>process.argv[3]==='pond'||mode==='roof'?s.pond:process.argv[3]==='sw'?s.sw&&!s.pond:process.argv[3]!=='new'||s.options.form!=='original').filter(s=>!process.argv[4]||process.argv[4].split(',').includes(s.id)).map(({id,options})=>({id,...options}))
 fs.mkdirSync(dir,{recursive:true})
 const tasks=new Set()
 for (const m of studies){
  const opt={beds:2,deck:14,wrap:8,projection:12,finish:'warm',roof:'shed',wood:'cedar',furn:true,kitchenette:'wall',...m}
  const data=layout(opt), scene=build(data,opt,mode==='cut'?1:-1),tris=geometryForCPU(scene)
  if(!tris.every(isFinite))throw Error('Nonfinite triangle')
- const b=data.outdoor.bounds, params=b?[b.x1,b.z1,b.x2,b.z2,data.outdoor.sw?2:data.outdoor.side==="left"?-1:1].map(String):[]
- const p=spawn(here+'/sketch-bin',[path.join(dir,m.id+'.webp'),mode,...params],{stdio:['pipe','inherit','inherit']})
+ const b=data.outdoor.bounds, params=b?[b.x1,b.z1,b.x2,b.z2,data.outdoor.pond?3:data.outdoor.sw?2:data.outdoor.side==="left"?-1:1].map(String):[]
+ if(data.outdoor.pond){
+  const [east,west]=data.outdoor.volumes
+  params.push(...[east.x1,east.x2,east.z1,west.z1].map(String))
+ }
+ const p=spawn(bin,[path.join(dir,m.id+'.webp'),mode,...params],{stdio:['pipe','inherit','inherit']})
  let task=new Promise((res,rej)=>{p.on('error',rej);p.on('exit',code=>code?rej(Error('render failed '+code)):res())})
  tasks.add(task);task.then(()=>tasks.delete(task))
  p.stdin.end(Buffer.from(tris.buffer))

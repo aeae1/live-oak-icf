@@ -1,4 +1,5 @@
-import {studies,kitchens,garageRoofs,westShades} from './studies.js?v=4'
+import {forms,profiles} from './forms.js?v=5'
+import {studies,kitchens,garageRoofs,westShades} from './studies.js?v=5'
 
 const $=id=>document.getElementById(id)
 const storageKey='live-oak-hearts-v2'
@@ -8,7 +9,7 @@ const stairOf=s=>({Left:'West',Right:'East'}[s.stair]||s.stair||'West')
 const studyById=new Map(studies.map(s=>[s.id,s]))
 
 export function createGallery({start,copy,icon,select,toast}){
- let angle=(['front','upper','sun'].includes(new URLSearchParams(location.search).get('angle'))?new URLSearchParams(location.search).get('angle'):'yard'),short=false,started=false,previousFilters
+ let angle=(['front','upper','sun','roof'].includes(new URLSearchParams(location.search).get('angle'))?new URLSearchParams(location.search).get('angle'):'yard'),short=false,started=false,previousFilters
  const favorites=new Set()
  try{
   const saved=JSON.parse(localStorage.getItem(storageKey)||'[]')
@@ -17,11 +18,14 @@ export function createGallery({start,copy,icon,select,toast}){
 
  const menu=(key,label,entries)=>`<select aria-label="${label}" id="${key}Filter">${entries.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`
  $('filterRow').innerHTML=
-  menu('series','Study numbers',[['sw','73–96 · Southwest'],['new','49–72 + 49B'],['original','01–48 · Original'],['','All '+studies.length]])+
+  menu('series','Study numbers',[['pond','97–112 · Far Pond'],['sw','73–96 · Southwest'],['new','49–72 + 49B'],['original','01–48 · Original'],['','All '+studies.length]])+
   menu('stair','Staircase',[['','All stairs'],...stairs.map(t=>[t,t])])+
   menu('kitchenette','Kitchenette',[['','All kitchenettes'],...Object.entries(kitchens)])+
   menu('garage','Garage roof',[['','All garage roofs'],...Object.entries(garageRoofs)])
  const menus=Array.from($('filterRow').children)
+ const params=new URLSearchParams(location.search)
+ const seriesKey=params.get('series')??(params.get('v')?.startsWith('4')?'sw':'pond')
+ if(['pond','sw','new','original',''].includes(seriesKey))menus[0].value=seriesKey
  $('angle').insertAdjacentHTML('beforeend','<button data-angle="sun"><i>'+icon('sun')+'</i>Sun</button>')
  $('cards').insertAdjacentHTML('beforebegin','<p id="sunGuide" hidden>Each bar shows the share of the deck in direct sun, with the sun 45° above the horizon in the direction shown. Only the building and overhead structures cast shade. Select a card to explore the shadows in 3D.</p>')
  $('tally').setAttribute('aria-live','polite')
@@ -52,7 +56,11 @@ export function createGallery({start,copy,icon,select,toast}){
  function card(s){
   const {id,area,options:o}=s
   const stair=stairOf(s),width=Number.isFinite(s.width)?s.width+'′ ':''
-  const info=s.sw&&angle==='front'?garageRoofs[o.garageRoof]+' roof · Garage projects '+(6+o.garageZ)+'′ · 3 bays':[stair&&width+(stair==='Turn'?'turning':stair.toLowerCase())+' stairs',Number.isFinite(area)&&area.toLocaleString('en-US')+' ft² deck',s.sw&&angle!=='upper'?westShades[o.westShade]:kitchens[o.kitchenette]].filter(Boolean).join(' · ')
+  const f=forms[o.form]
+  const info=s.pond&&angle!=='front'?(angle==='upper'||angle==='sun'
+   ?(38-f.east)+'′ wide · '+area.toLocaleString('en-US')+' ft² deck · '+kitchens[o.kitchenette]
+   :profiles[o.profile]+' · '+(f.runs[0][1]-f.runs[1][1])+'′ projection · '+width+(stair==='Turn'?'turning':stair.toLowerCase())+' stairs')
+   :s.sw&&angle==='front'?garageRoofs[o.garageRoof]+' roof · Garage projects '+(6+o.garageZ)+'′ · 3 bays':[stair&&width+(stair==='Turn'?'turning':stair.toLowerCase())+' stairs',Number.isFinite(area)&&area.toLocaleString('en-US')+' ft² deck',s.sw&&angle!=='upper'?westShades[o.westShade]:kitchens[o.kitchenette]].filter(Boolean).join(' · ')
   const sun=angle==='sun'
   const stats=sun?'<span class="sunStats">'+(s.sw?sunBar('SW',s.swSun):sunBar('east',s.east))+sunBar('west',s.west)+'</span>':''
   return `<article class="card">
@@ -66,12 +74,19 @@ export function createGallery({start,copy,icon,select,toast}){
  }
  function fill(){
   const [series,stair,kitchen,garage]=menus.map(m=>m.value)
-  const sw=series==='sw'
+  const pond=series==='pond',sw=series==='sw'||pond
+  $('angle').querySelector('[data-angle="roof"]').hidden=!pond
+  $('angle').querySelector('[data-angle="yard"]').textContent=pond?'Dusk':'Yard'
+  if(!pond&&angle==='roof')angle='yard'
+  const u=new URL(location.href)
+  u.searchParams.set('series',series)
+  u.searchParams.set('angle',angle)
+  history.replaceState(null,'',u)
   $('garageFilter').hidden=!sw
-  $('seriesTitle').textContent=sw?'Southwest terraces':'House studies'
-  $('seriesIntro').textContent=sw?'South and west glass · Northeast garage with three north-facing doors':'North front · South yard · Tap a study to explore in 3D.'
+  $('seriesTitle').textContent=pond?'Far Pond studies':sw?'Southwest terraces':'House studies'
+  $('seriesIntro').textContent=pond?'Two sloping roofs · Projecting glass dining room · Southwest terrace':sw?'South and west glass · Northeast garage with three north-facing doors':'North front · South yard · Tap a study to explore in 3D.'
   const pool=short?studies.filter(s=>favorites.has(s.id)):studies
-  const match=pool.filter(s=>(!series||series===(s.sw?'sw':original(s)?'original':'new'))&&
+  const match=pool.filter(s=>(!series||series===(s.pond?'pond':s.sw?'sw':original(s)?'original':'new'))&&
     (!sw||!garage||s.options.garageRoof===garage)&&
     (!stair||stairOf(s)===stair)&&(!kitchen||s.options.kitchenette===kitchen))
   $('tally').textContent=match.length+' of '+pool.length+(short?' favorites':' studies')
@@ -99,7 +114,6 @@ export function createGallery({start,copy,icon,select,toast}){
  $('angle').onclick=e=>{
   const next=e.target.closest('[data-angle]')?.dataset.angle
   if(next&&next!==angle){angle=next
-   const link=new URL(location.href);link.searchParams.set('angle',angle);history.replaceState(null,'',link)
    fill()}
  }
  $('cards').onclick=e=>{
@@ -107,7 +121,7 @@ export function createGallery({start,copy,icon,select,toast}){
   if(b.dataset.like)heart(b.dataset.like)
   else start(studyById.get(b.dataset.id),angle)
  }
- $('sendList').onclick=()=>copy('Live Oak House · My favorites\n'+[...favorites].map(id=>'#'+id+'  '+location.origin+location.pathname+'?v=4&idea='+id).join('\n'))
+ $('sendList').onclick=()=>copy('Live Oak House · My favorites\n'+[...favorites].map(id=>'#'+id+'  '+location.origin+location.pathname+'?v=5&idea='+id).join('\n'))
  return {
   open(){if(!started){fill();started=true}else counts()},
   monitor(id){

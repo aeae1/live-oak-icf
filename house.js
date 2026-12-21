@@ -1,4 +1,4 @@
-import {remodel} from './alternatives.js?v=4'
+import {remodel} from './alternatives.js?v=5'
 // All three views use these same coordinates, in feet. +z faces the street.
 export const levelY=11.5
 export const site={xmin:-42,xmax:38,front:20,back:-20,entryX:3,garage:{x1:38,x2:64,z1:-6,z2:30}}
@@ -147,5 +147,59 @@ export function layout(opt={}){
  f('chair',11.9,tip+offset,size,size,-angle,3)
  f('plant',2.9,tip+.95,1.25,1.25);f('plant',turn-1.25,tip+1.35,1.75,1.75)
  const base={rooms,walls,furniture,slabs,outdoor}
- return opt.form && opt.form!=='original'?remodel(base,opt):base
+ if(!opt.form||opt.form==='original')return base
+ const study=remodel(base,opt)
+ if(study.outdoor.pond)pondGround(study)
+ return study
+}
+
+// The long southern wing reaches over the great room. Keep the sliders clear
+// of its floor beams and let the low timber siding turn the kitchen corner.
+function pondGround({walls,rooms,outdoor,slabs,furniture}){
+ const wall=(axis,p,a)=>walls.find(w=>!w.l&&w.axis===axis&&w.p===p&&w.a===a)
+ const great=wall('x',-19.5,-20),dining=wall('x',-19.5,2),kitchen=wall('z',37.5,-19)
+ great.op=[[-17,-10,2.35,8.45,'window'],[-7,.75,0,8.45,'slider']]
+ for(const w of [great,dining,kitchen]){
+  w.h=10.6
+  w.cladding=true
+  for(const op of w.op)if(op[4]==='slider')op[3]=8.45
+ }
+ rooms.find(r=>r.id==='great').desc='Wide sliding doors beside the hearth seating open onto the south patio. The ceiling rises over the sitting room to the north.'
+ // The lower court projects past the deck. Use the actual upper edge for
+ // column positions, and leave a clear lane on either side of the table.
+ const paving=slabs.filter(s=>s.material==='terrace')
+ const deck=slabs.filter(s=>s.material==='deck')
+ const seats=furniture.filter(f=>!f.l&&f.v===3)
+ const posts=[]
+ const place=(x,z)=>{
+  if(!paving.some(r=>x>=r.x1+.32&&x<=r.x2-.32&&z>=r.z1+.32&&z<=r.z2-.32))return
+  if(seats.some(f=>Math.abs(x-f.x)<f.w/2+1.25&&Math.abs(z-f.z)<f.d/2+1.25))return
+  if(posts.some(([u,v])=>Math.hypot(x-u,z-v)<6.5))return
+  posts.push([x,z])
+ }
+ const [wing]=outdoor.volumes
+ // A pair directly beneath the glazed corners, without a central post
+ // through the patio lounge. Carry deep balconies at their outer corners.
+ for(const x of [wing.x1+.41,wing.x2-.41])place(x,wing.z1+.41)
+ const apron=x=>deck.find(r=>x>=r.x1&&x<r.x2)
+ for(const x of [wing.x1+.41,wing.x2-.41,37.59,wing.x2+.41]){
+  const r=apron(x)
+  if(r)place(x,r.z1+.41)
+ }
+ for(const r of deck){
+  if(r.x1>=38){
+   const n=Math.ceil((r.z2-r.z1)/18)
+   for(let i=0;i<=n;i++)place(r.x2-.41,r.z1+.41+(r.z2-r.z1-.82)*i/n)
+  }else if(r.x1>=wing.x2){
+   if(r.x2<38)place(r.x2-.41,r.z1+.41)
+   if(r.x1>wing.x2)place(r.x1+.41,r.z1+.41)
+  }
+ }
+ // Place the middle bay near the clear east side of the dining group.
+ const table=seats.find(f=>f.kind==='dining')
+ if(table){
+  const x=table.x-table.w/2-2.5,r=apron(x)
+  if(r)place(x,r.z1+.41)
+ }
+ outdoor.posts=posts
 }

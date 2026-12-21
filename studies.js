@@ -1,5 +1,5 @@
-import {forms,profiles} from './forms.js?v=4'
-import {stats} from './stats.js?v=4'
+import {forms,profiles} from './forms.js?v=5'
+import {stats} from './stats.js?v=5'
 // Stable IDs for lightweight gallery previews and full project links.
 export const garageRoofs={shed:'Shed',flat:'Flat',gable:'Gable',hip:'Hip',saw:'Sawtooth'}
 export const westShades={open:'Open',arbor:'Pergola',fins:'Vertical fins',brow:'Canopy'}
@@ -19,8 +19,8 @@ const originals=Array.from({length:48},(_,i)=>{
  }
  return {id:String(i+1).padStart(2,'0'),options}
 })
-export const studies=[...Object.values(forms).sort((a,b)=>Number(!!b.sw)-Number(!!a.sw)||a.id.localeCompare(b.id)).map(f=>({
- id:f.id,sw:!!f.sw,garageRoof:f.garageRoof,shade:f.shade,stair:f.stair,width:f.heads[0][2],options:{...originals[0].options,form:f.id,profile:f.profile,...(f.sw?{garageZ:f.garageZ,garageRoof:f.garageRoof,westShade:f.shade}:{}),kitchenette:f.kitchenette,rail:f.rail,wood:['50','54','57','60','63','66','69','70','74','77','80','84','86','89','95'].includes(f.id)?'walnut':'cedar',finish:['55','60','64','65','76','81','85','90','93'].includes(f.id)?'sand':'warm'}
+export const studies=[...Object.values(forms).sort((a,b)=>Number(!!b.pond)-Number(!!a.pond)||Number(!!b.sw)-Number(!!a.sw)||a.id.localeCompare(b.id,'en',{numeric:true})).map(f=>({
+ id:f.id,pond:!!f.pond,sw:!!f.sw,garageRoof:f.garageRoof,shade:f.shade,stair:f.stair,width:f.heads[0][2],options:{...originals[0].options,form:f.id,profile:f.profile,...(f.pond?{drop:f.drop,lift:f.lift,eave:f.eave}:{}),...(f.sw?{garageZ:f.garageZ,garageRoof:f.garageRoof,westShade:f.shade}:{}),kitchenette:f.kitchenette,rail:f.rail,wood:['50','54','57','60','63','66','69','70','74','77','80','84','86','89','95'].includes(f.id)?'walnut':'cedar',finish:['55','60','64','65','76','81','85','90','93'].includes(f.id)?'sand':'warm'}
 })),...originals].map(s=>({...s,...stats[s.id]}))
 export const studyFor=opt=>studies.find(s=>Object.entries(s.options).every(([k,v])=>opt[k]===v))
 export function summary({id,options:o}){

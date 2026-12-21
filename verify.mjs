@@ -165,12 +165,12 @@ function checkStudy(s,data){
   assert.ok(furniture.filter(f=>f.kind==='car').every(c=>c.rot===0&&covered(footprint(c),[g])))
   const west=walls.find(w=>w.l&&w.axis==='z'&&w.p===37.5)
   assert.equal(west.mat,'timber')
-  assert.ok(west.op.every(([a,b,y,h])=>y===0&&h>10))
+  assert.ok(west.op.every(([a,b,y,h])=>y===0&&h>(o.pond?8.4:10)))
   assert.ok(west.op.reduce((t,a)=>t+a[1]-a[0],0)>.95*(west.b-west.a))
   for(const v of o.volumes){
    const south=walls.find(w=>w.l===1&&w.axis==='x'&&w.p===v.z1+.3&&w.a===v.x1&&w.b===v.x2)
    assert.equal(south.mat,'timber')
-   assert.ok(south.op.some(([a,b,y,h])=>y===0&&h>10&&b-a>.8*(v.x2-v.x1)))
+   assert.ok(south.op.some(([a,b,y,h])=>y===0&&h>(o.pond?8.4:10)&&b-a>.8*(v.x2-v.x1)))
    assert.ok(covered({x1:v.x1,x2:v.x2,z1:v.z1-5,z2:v.z1},deck))
   }
   assert.ok(covered({x1:38,x2:46,z1:o.volumes.at(-1).z1-6,z2:12},deck))
@@ -179,19 +179,22 @@ function checkStudy(s,data){
   assert.ok(at(o.volumes,o.cameras['SW corner'].eye[0],o.cameras['SW corner'].eye[2]))
  }
  // Independently integrate width × projection, including both side platforms.
- let last=2
- const apron=form.edges.reduce((n,[end,d])=>{const part=(d-20)*(end-last);last=end;return n+part},0)
+ const east=form.east??2
+ let last=east
+ const apron=form.edges.reduce((n,[end,d])=>{const part=((o.pond?Math.max(d,31):d)-20)*(end-last);last=end;return n+part},0)
  const sides=form.sides.reduce((n,[a,b,h,t])=>n+(b-a)*(t-h),0)
  assert.equal(o.terraceArea,apron+sides)
- assert.equal(o.upperArea,sum(o.volumes))
- assert.equal(o.deckArea,o.terraceArea+36*32-o.upperArea)
+ assert.equal(o.upperArea,sum(o.volumes)-(2-east)*16)
+ const floorInYard=(38-east)*16+36*16
+ const extraPaving=o.pond?form.edges.reduce((t,[x,d],i)=>t+(x-(i?form.edges[i-1][0]:east))*Math.max(0,31-d),0):0
+ assert.equal(o.deckArea,o.terraceArea-extraPaving+floorInYard-o.upperArea)
  assert.equal(o.side,form.side)
  assert.ok(o.profile in profiles)
  for(const v of o.volumes){
   assert.ok(walls.some(w=>w.l===1&&w.axis==='x'&&w.a===v.x1&&w.b===v.x2&&w.p===v.z1+.3&&w.op.some(t=>t[2]===0)))
   for(const x of [v.x1,(v.x1+v.x2)/2,v.x2])for(const z of [v.z1,-4,12]){
    const h=ceiling(data,x,z)
-   assert.ok(h>=22.5&&h<42,'Roof falls below an upper wall or exceeds the study range')
+   assert.ok(h>=(o.pond?20.45:22.5)&&h<42,'Roof falls below an upper wall or exceeds the study range')
   }
  }
  for(const key of ['Dining','Kitchenette','Lounge','Terrace']){
@@ -311,19 +314,26 @@ function checkMeshes(data,options){
 }
 const angles=['yard','upper','front']
 const quick=process.argv.includes('--quick')
-assert.equal(studies.length,97)
-assert.equal(new Set(studies.map(s=>s.id)).size,97)
+assert.equal(studies.length,113)
+assert.equal(new Set(studies.map(s=>s.id)).size,113)
 for(const s of studies){
  const {id,options}=s
  try{
   assert.equal(studyFor(options).id,id)
-  assert.match(id,/^(?:0[1-9]|[1-6][0-9]|[78][0-9]|9[0-6]|49B)$/)
+  assert.match(id,/^(?:0[1-9]|[1-6][0-9]|[789][0-9]|10[0-9]|11[0-2]|49B)$/)
   assert.ok(summary(s).includes('#'+id)&&!summary(s).includes('undefined'))
   const data=layout(options)
+  if(s.pond){
+   const {volumes:[d,w],grossArea,deckArea}=data.outdoor
+   assert.ok(d.z1<w.z1&&d.x2===w.x1)
+   assert.ok(grossArea>=3500&&grossArea<=4500)
+   assert.equal(deckArea,s.area)
+   if(id==='97')assert.deepEqual([w.x2-w.x1,d.x2-d.x1,w.z1-d.z1,grossArea,deckArea],[30,16,16,4478,600])
+  }
   checkStudy(s,data)
   checkPlans(data,options)
-  for(const angle of angles)checkImage(id,angle)
+  for(const angle of s.pond?[...angles,'roof']:angles)checkImage(id,angle)
   if(!quick)checkMeshes(data,options)
  }catch(e){console.error('Failed study #'+id);throw e}
 }
-console.log('Verified 97 studies, 194 plans, 291 gallery images'+(quick?' (mesh checks skipped).':' and 291 3D scenes.'))
+console.log('Verified 113 studies, 226 plans, 355 gallery images'+(quick?' (mesh checks skipped).':' and 339 3D scenes.'))

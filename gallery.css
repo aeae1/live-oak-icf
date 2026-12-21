@@ -20,7 +20,7 @@
  #gallery #filterRow{display:grid;grid-template-columns:1.12fr .85fr 1.23fr}
  #filterRow select{max-width:100%;width:100%;min-width:0;font-size:.8rem}
  #gallery .picks button{font-size:.82rem;padding-inline:6px}
- #gallery #angle button{padding-inline:4px;gap:5px}
+ #gallery #angle button{padding-inline:4px;gap:5px;flex:1}
 }
 @media(max-width:380px){
  #gallery #filterRow{grid-template-columns:1fr 1fr}
