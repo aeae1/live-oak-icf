@@ -11,7 +11,7 @@ for (const {id,options:opt} of studies){
  const east=check(90,45),west=check(270,45)
  assert.equal(east.total,data.outdoor.deckArea+(data.outdoor.modern?0:35))
  assert.ok(east.percent>0&&west.percent>0)
- stats[id]={area:east.total,east:east.percent,west:west.percent}
+ stats[id]={area:east.total,east:east.percent,west:west.percent,...(data.outdoor.sw?{swSun:check(225,45).percent}:{})}
 }
 fs.writeFileSync(new URL('../stats.js',import.meta.url),'export const stats='+JSON.stringify(stats)+'\n')
 console.table(Object.fromEntries(Object.entries(stats).filter(([id])=>id>=49)))

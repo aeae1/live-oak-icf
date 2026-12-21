@@ -1,5 +1,6 @@
-import {forms} from './forms.js?v=3'
-import {interior} from './interior.js?v=3'
+import {northGarage} from './northgarage.js?v=4'
+import {forms} from './forms.js?v=4'
+import {interior} from './interior.js?v=4'
 
 const rect=(x1,z1,x2,z2)=>({x1,z1,x2,z2})
 const sorted=a=>[...new Set(a)].sort((a,b)=>a-b)
@@ -57,12 +58,15 @@ function perimeter(deck,volumes,gaps){
  return edges
 }
 export function remodel(data,opt){
- const design=forms[opt.form],{profile,side,edges,sides,heads,runs,seats}=design
+ const raw=forms[opt.form]
+ const design=raw.sw?{...raw,garageZ:opt.garageZ??raw.garageZ,garageRoof:opt.garageRoof||raw.garageRoof,shade:opt.westShade||raw.shade}:raw
+ const {profile,side,edges,sides,heads,runs,seats}=design
  // Keep the open main plan, garage, inside stair and street-facing bedrooms.
  data.slabs=data.slabs.filter(s=>!s.l&&s.material!=='terrace'||s.l&&s.z1>=-4&&s.material==='floor')
  data.rooms=data.rooms.filter(r=>!r.l&&r.type!=='outdoor'||r.l&&['guest','guest2','landing'].includes(r.id))
  data.walls=data.walls.filter(w=>!w.l||w.mat!=='ivory'&&w.mat!=='timber'&&(w.axis==='z'?w.a>=-4:w.p>=0)||w.l&&(w.h<4||w.axis==='x'&&w.p===11.5))
  data.furniture=data.furniture.filter(f=>f.l?f.z>=0:f.z>=-20)
+ if(design.sw)northGarage(data,design)
  const {rooms,walls,slabs,furniture}=data
  let prev=2
  const volumes=runs.map(([end,d])=>{const r=rect(prev,-d,end,12);prev=end;return r})
@@ -94,6 +98,7 @@ export function remodel(data,opt){
  for(const v of volumes)if(v.z1<-21){post(v.x1,v.z1);post(v.x2,v.z1)}
  const upperArea=area(volumes)
  const o=data.outdoor={modern:true,volumes,stairs,landings,rails,posts,side,profile:opt.profile||profile,upperArea,grossArea:3140+upperArea,deckArea:area(deck),terraceArea:area(patio),bounds}
+ if(design.sw)Object.assign(o,{sw:true,westEdge:design.sides[0][1],garage:data.garage,garageRoof:design.garageRoof,shade:design.shade})
  interior(data,opt)
  const outdoorRoom=(id,name,l,r,desc)=>rooms.push({id,name,l,...r,x:middle(r.x1,r.x2),z:middle(r.z1,r.z2),desc,type:'outdoor'})
  function furnish(l,kind,x,z,w,d,rot=0){furniture.push({l,kind,x,z,w,d,rot,v:3})}
@@ -113,7 +118,7 @@ export function remodel(data,opt){
   }
   return best
  }
- const sunZone=zone(cx,cz,deck)
+ const sunZone=design.id==='76'?rect(32,-46,53,-30):design.id==='79'?rect(30,-39,49,-24):zone(cx,cz,deck)
  if(design.id==='49B'){
   sunZone.x1=2
   outdoorRoom('west','West terrace',1,rect(21,-34,38,-17),'A pair of chairs faces the setting sun beyond the garden staircase.')
@@ -144,13 +149,31 @@ export function remodel(data,opt){
   furnish(0,kind,x,z,w,d,rot)
   return z
  }
- under(design.id==='62'?24.3:design.id==='67'?31.75:30,'dining',9.4,7.1)
+ under(['62','83'].includes(design.id)?24.3:design.id==='67'?31.75:30,'dining',9.4,7.1)
  const low=minDepth(3,17)
- furnish(0,'sofa',design.id==='60'?7.85:9,-23.85,8,3.15,180)
- furnish(0,'coffee',9,-27.05,4.65,2.45)
+ furnish(0,'sofa',design.id==='60'?7.85:9,design.id==='80'?-25.35:-23.85,8,3.15,180)
+ furnish(0,'coffee',9,design.id==='80'?-28.55:-27.05,4.65,2.45)
  if(low>=33)furnish(0,'chair',13.4,-29.9,3.15,3.15,-48)
  outdoorRoom('terrace','Covered patio',0,rect(2,-low,17,-20),'Outdoor seating below the sun deck and the dining wing.')
  outdoorRoom('patioDining','Patio dining',0,rect(23,-minDepth(23,37),38,-20),'The main kitchen opens out to this shaded table.')
+ if(o.sw){
+  const width=design.sides[0][1]-38,outer=38+width
+  const westStart=Math.max(-design.sides[0][3],-20,sunZone.x2>38?sunZone.z2:-100)
+  outdoorRoom('westDeck','West terrace',1,rect(38,westStart,outer,12),'Continuous west-facing deck outside the glass wall. Follow it south around the corner to the seating area.')
+  outdoorRoom('westPatio','West patio',0,rect(38,-Math.min(design.sides[0][3],20),outer,12),'A covered extension of the kitchen with access to the south patio.')
+  const chairX=outer-2.65
+  // Put the seats beyond the route along the window. Keep the top of a
+  // west-facing flight open where it meets this platform.
+  const avoid=z=>heads.some(([x,d,w,k])=>k==='left'||k==='turnOut'?Math.abs(d+z)<w/2+5:false)
+  const place=[-3,5.5,-10,-14].find(z=>z-4>=-design.sides[0][3]&&!avoid(z))
+  if(place!==undefined){
+   for(const z of [place-2.65,place+2.65])furnish(1,'chair',chairX,z,2.63,2.7,90)
+   furnish(1,'coffee',chairX,place,1.68,1.44)
+  }
+  const zWest=volumes.at(-1).z1
+  o.cameras['West deck']={eye:[41.7,16.8,9.6],target:[37.9,16.42,-8.2]}
+  o.cameras['SW corner']={eye:[34.8,16.9,zWest+6.8],target:[38.2,16.2,zWest+1.7]}
+ }
  o.cameras.Terrace={eye:[cx+(cx>20?1:-1)*2,16.9,cz-2.3],target:[side==='right'?11:29,16.4,(side==='right'?volumes[0]:volumes.at(-1)).z1+3.8]}
  return data
 }

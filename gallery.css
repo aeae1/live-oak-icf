@@ -72,3 +72,11 @@
 #poster{display:block;width:min(90%,750px);max-height:65%;object-fit:contain;border-radius:14px;mix-blend-mode:multiply}
 #loading span{font-weight:500}
 #loading div{margin-top:8px}
+
+.section .switch:has([data-key=westShade]),.section .switch:has([data-key=garageRoof]){display:grid;grid-template-columns:1fr 1fr}
+.section .switch:has([data-key=garageRoof]) button:last-child{grid-column:1/-1}
+#sunangles button{padding:0 3px}
+@media(max-width:650px){
+ #gallery #filterRow:has(#garageFilter:not([hidden])){grid-template-columns:1fr 1fr}
+ #filterRow:has(#garageFilter:not([hidden])) #seriesFilter{grid-column:auto}
+}

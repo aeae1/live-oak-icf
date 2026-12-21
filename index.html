@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Live Oak House · ICF design studio</title>
 <meta name="theme-color" content="#f8f8f4">
-<link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="gallery.css?v=3">
-<link rel="stylesheet" href="compass.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="gallery.css?v=4">
+<link rel="stylesheet" href="compass.css?v=4">
 </head>
 <body>
 <header>
@@ -16,7 +16,7 @@
 </header>
 <section id="gallery" hidden aria-label="Design gallery">
  <div class="galleryTop">
-  <div class="shelf"><div><h2>House studies</h2><p>North front · South yard · Tap a study to explore in 3D.</p></div>
+  <div class="shelf"><div><h2 id="seriesTitle">House studies</h2><p id="seriesIntro">North front · South yard · Tap a study to explore in 3D.</p></div>
    <div class="switch dark" id="angle"><button class="active" data-angle="yard">Yard</button><button data-angle="front">Front</button><button data-angle="upper">Upstairs</button></div>
   </div>
   <div class="filters"><div id="filterRow"></div>
@@ -24,7 +24,7 @@
   </div>
  </div>
  <div id="cards"></div>
- <div id="empty" hidden><h3>No matching studies</h3><p>Tap a heart on a study to add it to your favorites.</p><button id="showAll" class="border">Show all 73</button></div>
+ <div id="empty" hidden><h3>No matching studies</h3><p>Tap a heart on a study to add it to your favorites.</p><button id="showAll" class="border">Show all 97</button></div>
 </section>
 <main id="stage">
  <div id="scene" class="view"></div>
@@ -38,17 +38,17 @@
  <div id="zoom" class="floating"><button title="Zoom in" aria-label="Zoom in" id="plus"><i data-i="plus"></i></button><button id="minus" title="Zoom out" aria-label="Zoom out"><i data-i="minus"></i></button><hr><button id="fit" title="Reset view" aria-label="Reset view"><i data-i="fit"></i></button><button id="help" title="How to use the viewer" aria-label="How to use the viewer"><i data-i="help"></i></button></div>
  <div id="sunbox" class="floating" hidden>
   <div class="sunhead"><strong id="sunpercent"></strong><span id="litarea"></span></div>
-  <div class="switch dark" id="sunangles"><button data-az="90">East</button><button data-az="180">South</button><button data-az="270">West</button></div>
+  <div class="switch dark" id="sunangles"><button data-az="90">East</button><button data-az="180">South</button><button data-az="225" title="Southwest">SW</button><button data-az="270">West</button></div>
   <div class="sunkey"><b>Direct</b><b>Shade</b><span id="height"></span></div>
   <small>House shadows only</small>
  </div>
  <div id="bottom"><div id="cameras" class="floating switch"></div><div id="guide">Drag to orbit <em>·</em> Scroll to zoom <em>·</em> Right-drag to pan</div></div>
  <div id="loading"><img id="poster" hidden alt=""><div></div><span>Opening 3D model…</span></div>
 </main>
-<footer><div><i data-i="area"></i><strong id="gross">4,484 ft²</strong> <span>Gross house area</span></div><div class="meta">Main 3,140 <em>·</em> Upper <span id="upperArea">1,344</span> <em>·</em> Garage 936 <em>·</em> Deck <span id="deckarea">456</span> ft²</div><div class="stamp">Schematic design <em>·</em> <span id="rev">Rev 03</span></div></footer>
+<footer><div><i data-i="area"></i><strong id="gross">4,484 ft²</strong> <span>Gross house area</span></div><div class="meta">Main 3,140 <em>·</em> Upper <span id="upperArea">1,344</span> <em>·</em> Garage 936 <em>·</em> Deck <span id="deckarea">456</span> ft²</div><div class="stamp">Schematic design <em>·</em> <span id="rev">Rev 04</span></div></footer>
 <div id="gfoot" hidden><span id="tally"></span><span>Favorites stay in this browser</span></div>
 <aside id="panel" hidden><div class="panelHead"><h2 id="ptitle"></h2><button id="close" aria-label="Close"><i data-i="close"></i></button></div><div id="content"></div></aside>
 <div id="toast" hidden role="status"></div>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

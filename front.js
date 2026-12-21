@@ -1,6 +1,6 @@
 // Street elevation only. The upper floor stays eight feet back from the
 // bedroom wing, and the open porch sits in front of the original recessed door.
-export function arrival({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb}){
+export function arrival({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb,hip,face}){
  const {profile,side}=data.outdoor
  const peaked=['twin','barn','spine'].includes(profile)
  const low=['boxes','plate','hip'].includes(profile)
@@ -90,6 +90,103 @@ export function arrival({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,ri
  b(-12,11.13,20.95,12.42,.36,2.06,rib)
  b(-12,10.92,20.98,12.12,.12,1.94,timber)
  if(!low)screen(-6.37,-5.06,20.23,5.76,10.28,5,.58)
+ if(data.outdoor.sw){
+  garageFront({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb,hip,face})
+  return
+ }
  b(51,9.58,30.69,20.74,.29,1.48,iron)
  b(51,9.36,30.64,20.46,.19,1.37,timber)
+}
+
+// A north-facing, three-bay garage. Use the exterior wall plane as the datum
+// so the entry court and the roof can move forward together in each study.
+function garageFront({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb,hip,face}){
+ const {x1,x2,z1,z2}=data.garage
+ const style=data.outdoor.garageRoof
+ const flat=style==='flat',gable=style==='gable',saw=style==='saw',shed=style==='shed'
+ const mid=(x1+x2)/2,zc=(z1+z2)/2,a=x1-1.75,e=x2+1.5,back=z1-1.5,front=z2+(flat?3.25:shed?3.46:2.32)
+ b(mid,10.44,zc,x2-x1,.3,z2-z1,ivory)
+ // A waist-high limestone plinth is turned around the pier at each corner.
+ // A dark reveal between the jambs and each door preserves the inset depth.
+ for(const [i,x] of [x1+.66,mid-6,mid+6,x2-.66].entries()){
+  const outer=i===0||i===3
+  const width=outer?1.49:flat?1.68:2.39,depth=flat||shed?1.29:.64
+  b(x,5,z2+depth/2-.07,width,10.92,depth,outer||!flat?stone:ivory)
+  b(x,.65,z2+depth/2-.07,width+.13,2.19,depth+.14,stone)
+  b(x,1.79,z2+depth/2-.07,width+.17,.11,depth+.19,rib)
+  b(x,5.99,z2+depth,.41,2.74,.19,iron)
+  b(x,5.99,z2+depth+.11,.21,2.38,.057,bulb)
+  if(!outer&&flat)for(const k of [-1,1])b(x+k*1.13,5.06,z2+.32,.19,10.64,.75,iron)
+ }
+ const bays=[mid-12,mid,mid+12]
+ for(const [i,x] of bays.entries()){
+  for(const s of [-1,1])b(x+s*4.55,4.36,z2-.14,.15,8.77,.61,iron)
+  b(x,8.74,z2-.11,9.26,.22,.62,iron)
+  b(x,4.31,z2-.265,8.88,8.53,.07,rib)
+  const top=flat?7.34:8.46
+  if(saw||flat){
+   // Thin cedar battens and a ribbon of glazing on the flat-roof option.
+   for(let k=-7;k<=7;k++)b(x+k*.58,(top+.13)/2,z2-.193,.552,top-.13,.081,timber)
+   if(flat)for(let k=-1;k<=1;k++)b(x+k*2.88,7.92,z2-.195,2.75,.88,.086,0x91a8a4)
+  }else{
+   const wood=shed?i===2:gable?i<2:true
+   for(let k=0;k<10;k++)b(x,.56+k*.83,z2-.193,8.74,.789,.08,wood?timber:0x393d40)
+   const side=i===2?1:-1
+   for(let k=0;k<4;k++){
+    b(x+side*3.39,2.25+k*1.64,z2-.12,1.23,1.07,.09,iron)
+    b(x+side*3.39,2.25+k*1.64,z2-.065,.999,.858,.04,0x829e9c)
+   }
+  }
+  b(x,9.22,z2+.49,9.94,.26,1.49,iron)
+  b(x,9.04,z2+.51,9.69,.14,1.42,timber)
+  for(const s of [-1,1])b(x+s*3.14,8.957,z2+.77,.27,.045,.26,bulb)
+ }
+ if(style==='hip'){
+  b(mid,10.75,zc,36,.47,26,ivory)
+  hip(a,back,e,front,10.91,15.6)
+  return
+ }
+ if(flat){
+  panel([a,11.23,back],[e,11.23,back],[e,11.66,front],[a,11.66,front])
+  for(let x=a+.37;x<e;x+=1.4)seam(x,11.23,back,x,11.66,front)
+  b(mid,10.72,zc,36,.41,26,iron)
+  b(mid,11.07,z2-.19,36,.43,.38,iron)
+  for(const x of [x1,x2])face([[x,10.89,z1],[x,10.89,z2],[x,11.27,z2]],iron)
+  b((a+e)/2,11.34,front-.13,e-a,.94,.3,ivory)
+  b((a+e)/2,11.84,front-.11,e-a+.18,.12,.47,rib)
+  return
+ }
+ // Sections along the north wall. Vertical pairs form the raised faces
+ // between repeated roof planes. The gables break at the third bay.
+ const section=saw?[[a,14.96],[mid-6,11.32],[mid-6,14.96],[mid+6,11.32],[mid+6,14.96],[e,11.32]]:
+  gable?[[a,11.27],[mid-6,17.96],[mid+6,11.27],[mid+12,15.14],[e,11.27]]:
+  [[a,16.1],[e,11.16]]
+ for(let i=1;i<section.length;i++){
+  const [x,y]=section[i-1],[u,h]=section[i]
+  panel([x,y,back],[u,h,back],[u,h,front],[x,y,front])
+  if(x===u)continue
+  const cap=v=>y-.34+(v-x)*(h-y)/(u-x),l=Math.max(x,x1),r=Math.min(u,x2)
+  for(let z=back+.36;z<front;z+=1.33)seam(x,y,z,u,h,z)
+  beam(x,y-.44,front-.09,u,h-.44,front-.09,.25,.24,rib)
+  beam(x,y-.63,front-.42,u,h-.63,front-.42,.3,.51,timber)
+  for(const z of [z1,z2]){
+   face([[l,10.55,z],[r,10.55,z],[r,cap(r),z],[l,cap(l),z]],saw?timber:ivory)
+  }
+  for(const v of [l,r])if(v===x1||v===x2)
+   face([[v,10.55,z1],[v,10.55,z2],[v,cap(v),z2],[v,cap(v),z1]],ivory)
+  if(saw||shed){
+   for(let v=l+.35;v<r-.12;v+=.59){
+    const height=cap(v)-10.65
+    b(v,10.56+height/2,z2+.1,.112,height,.27,saw?iron:timber)
+   }
+  }
+ }
+ if(gable){
+  for(const [x] of [section[1],section[3]]){
+   const span=x===mid-6?5.08:2.34
+   b(x,11.62,z2+.07,span,.99,.19,iron)
+   for(let k=-1;k<=1;k++)b(x+k*span/3,11.62,z2+.18,span/3-.12,.76,.072,0x829e9c)
+   b(x,12.29,z2+.32,span+.58,.16,.73,timber)
+  }
+ }
 }

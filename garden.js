@@ -2,7 +2,11 @@
 export function garden(T,{xmin=-42, xmax=38, front=20, back=-20, entryX=0, garage=null,open=false}={}) {
   const group=new T.Group(); group.name='Live oak garden';
   const G=-.55, pi=Math.PI, tau=2*pi, {sin,cos,max,min,abs}=Math;
-  const west=xmin-21, east=max(xmax+20,garage?garage.x2+17:0), north=back-(open?54:34), south=max(front,garage?garage.z2:front)+15;
+  // Site axes: +Z is street north and +X is west. Keep room beyond the
+  // western stair and use one street line for all four north garage offsets.
+  const northGarage=garage?.x1===-78;
+  const x0=northGarage?garage.x1-21:xmin-21, x1=northGarage?95:max(xmax+20,garage?garage.x2+17:0);
+  const z0=northGarage?-84:back-(open?54:34), z1=northGarage?68:max(front,garage?garage.z2:front)+15;
   let seed=475501;
   function random(){ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; }
   const range=(a,b)=>a+(b-a)*random();
@@ -21,9 +25,9 @@ export function garden(T,{xmin=-42, xmax=38, front=20, back=-20, entryX=0, garag
     else points.push(...a,...b,...d);
   }
   function quad(c,a,b,d,e,out){tri(c,a,b,d,out);tri(c,a,d,e,out);}
-  function slab(x0,z0,x1,z1,bot,top,mat,cut=0,rise=0){
+  function slab(x0,z0,x1,z1,bot,top,mat,cut=0,rise=0,riseZ=0){
     const xy=cut?[[x0+cut,z0],[x1-cut,z0],[x1,z0+cut],[x1,z1-cut],[x1-cut,z1],[x0+cut,z1],[x0,z1-cut],[x0,z0+cut]]:[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
-    const lower=xy.map(([x,z])=>[x,bot,z]),upper=xy.map(([x,z])=>[x,top+rise*(x1-x)/(x1-x0),z]);
+    const lower=xy.map(([x,z])=>[x,bot,z]),upper=xy.map(([x,z])=>[x,top+rise*(x1-x)/(x1-x0)+riseZ*(z1-z)/(z1-z0),z]);
     for(let k=0;k<xy.length;k++){
       let j=(k+1)%xy.length;
       quad(mat,lower[k],upper[k],upper[j],lower[j],[xy[j][1]-xy[k][1],0,xy[k][0]-xy[j][0]]);
@@ -31,18 +35,38 @@ export function garden(T,{xmin=-42, xmax=38, front=20, back=-20, entryX=0, garag
     }
   }
   // Warm edge of the presentation model and the tight grass plane.
-  slab(west,north,east,south,G-.87,G-.17,0xe3ddce,1.35);
-  slab(west+.07,north+.07,east-.07,south-.07,G-.17,G,0xb5bd94,1.35);
+  slab(x0,z0,x1,z1,G-.87,G-.17,0xe3ddce,1.35);
+  slab(x0+.07,z0+.07,x1-.07,z1-.07,G-.17,G,0xb5bd94,1.35);
   slab(entryX-3.68,front-7,entryX+3.68,front+2,G-.02,-.07,0xddd5c3,.06);
   slab(entryX-3.94,front+2.02,entryX+3.94,front+3.65,G-.02,-.29,0xd9d0bb,.06);
-  const walkLen=south-.15-(front+3.65), np=max(2,Math.round(walkLen/2.7));
+  const walkLen=z1-.15-(front+3.65), np=max(2,Math.round(walkLen/2.7));
+  const pathStart=front+3.65+9*walkLen/np,pathEnd=pathStart+2*walkLen/np;
   for(let i=0;i<np;i++){
     let z=front+3.65+walkLen*i/np;
     slab(entryX-3,z+.09,entryX+3,z+walkLen/np-.04,G-.03,G+.055,0xe5decf,.03);
   }
-  if(garage) {
+  if(northGarage){
+    // Each door gets one broad strip of concrete. Slope the first panels
+    // down from the garage, meeting the level pedestrian crossing at grade.
+    const {x1:a,x2:b,z2:sill}=garage;
+    const pad=G+.055, width=(b-a)/3;
+    const cut=[sill,(sill+pathStart)/2,pathStart,pathEnd,(pathEnd+z1)/2,z1-.15];
+    const elevation=z=>pad+max(0,(pathStart-z)/(pathStart-sill))*(-.035-pad);
+    for(let j=0;j<cut.length-1;j++){
+      const u=cut[j]+(j ? .026 : 0),w=cut[j+1]-.026;
+      for(let k=0;k<3;k++){
+        const x=a+width*k;
+        slab(x+.026,u,x+width-.026,w,G-.025,elevation(w),j===2?0xe5decf:0xd9d5c6,0,0,elevation(u)-elevation(w));
+      }
+    }
+    const step=(entryX-3-b)/8;
+    for(let j=0;j<8;j++){
+      const x=b+j*step;
+      slab(x+.041,pathStart+.09,x+step-.041,pathEnd-.04,G-.025,pad,0xe5decf,.036);
+    }
+  }else if(garage) {
     const {x2,z1,z2}=garage,n=max(2,Math.round((z2-z1)/9));
-    const d=(east-.18-x2);
+    const d=(x1-.18-x2);
     for(let i=0;i<2;i++) for(let j=0;j<n;j++) {
       const x=x2+d*i/2,z=z1-.65+(z2+1.3-z1)*j/n;
       slab(x,z,x+d/2-.045,z+(z2+1.3-z1)/n-.045,G-.015,G+.05+.185*(1-i),0xd9d5c6,0,.185);
@@ -173,18 +197,59 @@ export function garden(T,{xmin=-42, xmax=38, front=20, back=-20, entryX=0, garag
 
   // Keep the primary axes clear of foreground foliage.
   const left=entryX-4.35,right=entryX+4.35;
-  strip(xmin-2,front+.18,1,0,left-xmin+2,5.4,0,1);
-  strip(right,front+.18,1,0,(garage?min(garage.x1,xmax):xmax+1)-right,4.7,0,1);
-  if(garage) strip(garage.x1+.2,garage.z2+.16,1,0,garage.x2-garage.x1-.6,4.6,0,1);
-  strip(xmin-.21,back-.2,0,1,front-back-.2,4.15,-1,0);
-  strip(xmin-1,back-.13,1,0,-xmin-(open?12:5),4.6,0,-1);
-  strip(xmax+(open?32:7.6),back-27,0,1,18,4.9,1,0);
-  tree(xmin-11,back+6,1.04,.3);
-  tree(open?74:max(xmax+13,garage?garage.x2-4:0),open?-12:min(back-8,garage?garage.z1-10:back-8),.91,1.91);
-  tree(xmin-11,front+3,.66,2.6);
-  strip(xmin-16,back-1,0,1,front-back+10,5.35,1,0);
-  for(const [x,z,s] of [[xmin-7,back-3,1.65],[xmin-9,front+6,1.55],[xmin-5,front+4,1.1],[xmax+(open?32:10),back-14,1.2]]){
-    const p=[x,G,z];boulder(p,s);grass(radial(p,2.1,1.4*s),.91,true);agave(radial(p,.47,s*1.44),1.05);
+  if(northGarage){
+    const {x1:a,x2:b,z1:rear,z2:sill}=garage;
+    // Plant in drifts beside the paths, preserving a clear line from the
+    // street to the porch. No planting bed crosses the three garage doors.
+    strip(b+1.6,front+1.25,1,0,left-b-5,5.85,0,1);
+    strip(right+2.9,front+1.25,1,0,xmax-right-3,5.5,0,1);
+    strip(b+1.25,front+2,0,1,pathStart-front-4,4.6,1,0);
+    strip(a-1.4,rear+.6,0,1,pathStart-rear-2.7,5.4,-1,0);
+    strip(xmin-1.36,back+.1,0,1,rear-back-2.4,4.8,-1,0);
+    strip(a+1,rear-1.25,1,0,b-a-7.6,5,0,-1);
+    strip(xmin-1,back-1.36,1,0,-xmin-11,5.6,0,-1);
+    // Short terraces of limestone cap the planted edges of the approach.
+    // Repeat the same pacing of agaves and seed heads around the corner.
+    function border(x,z,dx,dz,nx,nz,count){
+      const at=(t,w,y=0)=>[x+dx*t+nx*w,G+y,z+dz*t+nz*w];
+      const len=count*3.45;
+      quad(0xae997a,at(0,0,.02),at(len,0,.02),at(len,4.2,.02),at(0,4.2,.02),up);
+      for(let k=0;k<count;k++){
+        const t=3.45*k;
+        const p=at(t,.12),q=at(t+3.4,.58);
+        slab(min(p[0],q[0]),min(p[2],q[2]),max(p[0],q[0]),max(p[2],q[2]),G-.08,G+.43,0xc7b491,.04);
+        (k%3===0?agave:k%3===1?bush:grass)(at(t+1.6,2.3),1.06);
+        grass(at(t+2.85,3.1),.65,true);
+      }
+    }
+    border(left,front+9,0,1,-1,0,5);
+    border(right,front+7,0,1,1,0,4);
+    border(b+9,pathStart-1.3,1,0,0,-1,6);
+    // Oaks are set well outside the new deck and its stair landings.
+    tree(a-12,sill-9,.94,.4);
+    tree(-66,-23,1.18,1.85);
+    tree(78,33,1.09,.13);
+    for(const [x,z,s] of [[-50,-27,1.85],[-48,-30,1.2],[-86,sill+3,1.9],
+                          [48,25,1.46],[45,27,.93],[82,-46,1.45],[79,-49,1.16]]){
+      const p=[x,G,z];
+      boulder(p,s);
+      agave(radial(p,.65,s*1.63),1.14);
+      grass(radial(p,1.78,s*1.6),1.17,true);
+    }
+  }else{
+    strip(xmin-2,front+.18,1,0,left-xmin+2,5.4,0,1);
+    strip(right,front+.18,1,0,(garage?min(garage.x1,xmax):xmax+1)-right,4.7,0,1);
+    if(garage) strip(garage.x1+.2,garage.z2+.16,1,0,garage.x2-garage.x1-.6,4.6,0,1);
+    strip(xmin-.21,back-.2,0,1,front-back-.2,4.15,-1,0);
+    strip(xmin-1,back-.13,1,0,-xmin-(open?12:5),4.6,0,-1);
+    strip(xmax+(open?32:7.6),back-27,0,1,18,4.9,1,0);
+    tree(xmin-11,back+6,1.04,.3);
+    tree(open?74:max(xmax+13,garage?garage.x2-4:0),open?-12:min(back-8,garage?garage.z1-10:back-8),.91,1.91);
+    tree(xmin-11,front+3,.66,2.6);
+    strip(xmin-16,back-1,0,1,front-back+10,5.35,1,0);
+    for(const [x,z,s] of [[xmin-7,back-3,1.65],[xmin-9,front+6,1.55],[xmin-5,front+4,1.1],[xmax+(open?32:10),back-14,1.2]]){
+      const p=[x,G,z];boulder(p,s);grass(radial(p,2.1,1.4*s),.91,true);agave(radial(p,.47,s*1.44),1.05);
+    }
   }
   for(const [color,data] of batches) {
     const geo=new T.BufferGeometry();

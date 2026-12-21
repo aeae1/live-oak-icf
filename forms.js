@@ -41,3 +41,7 @@ export const forms=Object.fromEntries(designs.map(([profile,side,runs,edges,side
 forms['49B']={...forms['49'],id:'49B',runs:[[18,30],[38,17]],
  edges:[[21,42],[38,34]],sides:[[-8,2,24,42],[38,46,16,25]],
  heads:[[42,25,8,'out']],seats:[11,36.85,1],rail:'glass',kitchenette:'island'}
+
+import {southwest} from './southwest.js?v=4'
+Object.assign(forms,southwest)
+Object.assign(profiles,{southSlope:'South slope',cross:'East–west ridge',westlight:'West clerestory'})

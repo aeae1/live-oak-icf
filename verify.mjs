@@ -153,6 +153,31 @@ function checkStudy(s,data){
  if(!o.modern)return
 
  const form=forms[s.id]
+ if(form.sw){
+  assert.ok(o.sw)
+  const g=data.garage
+  assert.equal(g.x2,-42)
+  assert.equal(g.x1,-78)
+  assert.equal(g.z1,form.garageZ)
+  assert.equal(g.z2,g.z1+26)
+  assert.equal(sum(slabs.filter(s=>s.material==='garage')),936)
+  assert.deepEqual(walls.flatMap(w=>w.op.filter(t=>t[4]==='bay').map(([a,b])=>[w.axis,w.p,(a+b)/2,b-a])),[-72,-60,-48].map(x=>['x',g.z2-.5,x,9]))
+  assert.ok(furniture.filter(f=>f.kind==='car').every(c=>c.rot===0&&covered(footprint(c),[g])))
+  const west=walls.find(w=>w.l&&w.axis==='z'&&w.p===37.5)
+  assert.equal(west.mat,'timber')
+  assert.ok(west.op.every(([a,b,y,h])=>y===0&&h>10))
+  assert.ok(west.op.reduce((t,a)=>t+a[1]-a[0],0)>.95*(west.b-west.a))
+  for(const v of o.volumes){
+   const south=walls.find(w=>w.l===1&&w.axis==='x'&&w.p===v.z1+.3&&w.a===v.x1&&w.b===v.x2)
+   assert.equal(south.mat,'timber')
+   assert.ok(south.op.some(([a,b,y,h])=>y===0&&h>10&&b-a>.8*(v.x2-v.x1)))
+   assert.ok(covered({x1:v.x1,x2:v.x2,z1:v.z1-5,z2:v.z1},deck))
+  }
+  assert.ok(covered({x1:38,x2:46,z1:o.volumes.at(-1).z1-6,z2:12},deck))
+  assert.ok(covered({x1:38,x2:46,z1:-20,z2:12},patio))
+  assert.ok(at(deck,o.cameras['West deck'].eye[0],o.cameras['West deck'].eye[2]))
+  assert.ok(at(o.volumes,o.cameras['SW corner'].eye[0],o.cameras['SW corner'].eye[2]))
+ }
  // Independently integrate width × projection, including both side platforms.
  let last=2
  const apron=form.edges.reduce((n,[end,d])=>{const part=(d-20)*(end-last);last=end;return n+part},0)
@@ -286,13 +311,13 @@ function checkMeshes(data,options){
 }
 const angles=['yard','upper','front']
 const quick=process.argv.includes('--quick')
-assert.equal(studies.length,73)
-assert.equal(new Set(studies.map(s=>s.id)).size,73)
+assert.equal(studies.length,97)
+assert.equal(new Set(studies.map(s=>s.id)).size,97)
 for(const s of studies){
  const {id,options}=s
  try{
   assert.equal(studyFor(options).id,id)
-  assert.match(id,/^(?:0[1-9]|[1-6][0-9]|7[0-2]|49B)$/)
+  assert.match(id,/^(?:0[1-9]|[1-6][0-9]|[78][0-9]|9[0-6]|49B)$/)
   assert.ok(summary(s).includes('#'+id)&&!summary(s).includes('undefined'))
   const data=layout(options)
   checkStudy(s,data)
@@ -301,4 +326,4 @@ for(const s of studies){
   if(!quick)checkMeshes(data,options)
  }catch(e){console.error('Failed study #'+id);throw e}
 }
-console.log('Verified 73 studies, 146 plans, 219 gallery images'+(quick?' (mesh checks skipped).':' and 219 3D scenes.'))
+console.log('Verified 97 studies, 194 plans, 291 gallery images'+(quick?' (mesh checks skipped).':' and 291 3D scenes.'))

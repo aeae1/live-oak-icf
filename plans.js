@@ -1,5 +1,5 @@
 import {symbol} from './symbols.js'
-import {treadCount} from './stairs.js?v=3'
+import {treadCount} from './stairs.js?v=4'
 const line=(x,z,u,v,col='#44584c',sz=.1)=>`<path d="M${x} ${z}L${u} ${v}" fill="none" stroke="${col}" stroke-width="${sz}"/>`
 const rect=(x,z,w,d,c)=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="${c}"/>`
 const label=(x,z,text,size=1.26,ink='#223c33')=>`<text x="${x}" y="${z}" font-size="${size}" text-anchor="middle" font-weight="600" fill="${ink}" paint-order="stroke" stroke="#fffffa" stroke-width=".48" stroke-linejoin="round">${text}</text>`
@@ -24,9 +24,9 @@ const compass=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" role=
 </svg>`
 // Include the width of the stair flight, even when its centerline runs sideways.
 function sheet(data,level){
- const {volumes,rails,posts,stairs,landings}=data.outdoor
+ const {volumes,rails,posts,stairs,landings,sw}=data.outdoor
  const rear=Math.min(...volumes.map(r=>r.z1))
- let left=level?2:-42, right=level?38:64, top=rear, bottom=level?12:30
+ let left=level?2:-42, right=level||sw?38:64, top=rear, bottom=level?12:sw?23:30
  const point=(x,z)=>{
   left=Math.min(x,left);right=Math.max(x,right)
   top=Math.min(z,top);bottom=Math.max(z,bottom)
@@ -40,7 +40,43 @@ function sheet(data,level){
   const dx=x===X?width/2:0,dz=z===Z?width/2:0
   point(Math.min(x,X)-dx,Math.min(z,Z)-dz);point(Math.max(x,X)+dx,Math.max(z,Z)+dz)
  }
- return {rear,left,right,top,bottom}
+ return {rear,left,right,top,bottom,sw}
+}
+// Walk the perimeter once so adjoining upstairs volumes do not look like
+// partitions in the main-floor drawing. The dotted line denotes enclosed area.
+function upperOutline(volumes,names){
+ const first=volumes[0],points=volumes.flatMap(v=>[[v.x1,v.z1],[v.x2,v.z1]])
+ const ink='#955138'
+ let s=`<path d="M${first.x1} ${first.z2} L${points.join(' ')} V${first.z2} Z" fill="none" stroke="${ink}" stroke-width=".21" stroke-dasharray=".93 .57" opacity=".82"/>`
+ if(names){
+  s+=`<path d="M-75 -5 h5" stroke="${ink}" stroke-width=".21" stroke-dasharray=".93 .57"/>`
+  s+=label(-57,-4.5,'Upper floor above',1.48,ink)
+ }
+ return s
+}
+function bayArrows(data){
+ let s=''
+ for(const wall of data.walls)if(!wall.l&&wall.axis==='x'){
+  for(const [a,b,,,kind] of wall.op)if(kind==='bay'){
+   s+=`<path transform="translate(${(a+b)/2} ${data.garage.z2+.36})" d="M0 0V1.95m-.81-.84L0 1.95l.81-.84" fill="none" stroke="#436256" stroke-linecap="round" stroke-width=".2"/>`
+  }
+ }
+ return s
+}
+// At fit-to-width on a phone the new footprint can approach 150 feet.
+// Keep large room names until the user zooms into the dimensioned drawing.
+function overviewLabels(rooms){
+ const names={primary:'Primary',great:'Living',library:'Sitting',garage:'3-car garage',
+  dining:'Dining',kitchen:'Kitchen',foyer:'Entry',flex:'Flex',terrace:'Patio',
+  patioDining:'Dining',westPatio:'West patio',bath:'Bath',mud:'Mudroom'}
+ let s=''
+ for(const {id,x,z,x1,x2,l} of rooms)if(!l&&names[id]){
+  const vertical=id==='westPatio',size=vertical?2.9:Math.min(3.25,(x2-x1-1)/(.58*names[id].length))
+  if(vertical)s+=`<g transform="rotate(-90 ${x} ${z})">`
+  s+=label(x,z+size*.35,names[id],size)
+  if(vertical)s+='</g>'
+ }
+ return s
 }
 function gardenStairs({stairs,landings},upper,names){
  let s=''
@@ -76,14 +112,30 @@ export function planView(el,onMove){
  let W,H,scale=1,cx,cz,base=1,l=0,pts=new Map(),svg,frame
  const planToCanvas=({x,z})=>[W/2+(x-cx)*scale,H/2+(z-cz)*scale]
  const pick=(x,z)=>({x:cx+(x-W/2)/scale,z:cz+(z-H/2)/scale,y:11.5*l})
- function draw(){if(!svg)return;svg.setAttribute('viewBox',[cx-W/2/scale,cz-H/2/scale,W/scale,H/scale].join(' '));onMove()}
+ function draw(){
+  if(!svg)return
+  if(frame?.sw&&!l)svg.setAttribute('data-overview',scale<4.5?'on':'off')
+  svg.setAttribute('viewBox',[cx-W/2/scale,cz-H/2/scale,W/scale,H/scale].join(' '))
+  onMove()
+ }
  function fit(){W=el.clientWidth;H=el.clientHeight;if(!W||!H)return
   if(frame){
-   const {left,right,top,bottom}=frame
+   const {left,right,top,bottom,sw}=frame
    const preview=el.parentElement?.querySelector('#preview:not([hidden])')
    const upper=Math.max(66,preview?preview.offsetTop+preview.offsetHeight+4:0)
    const lower=H<390?58:92
    const spanX=right-left+10,spanZ=bottom-top+16
+   if(sw){
+    // Keep the western deck outside the right-hand zoom strip, even when
+    // a long west stair determines the entire width of the sheet.
+    const inset=W<800?43:70
+    const free=Math.max(.6,(H-upper-lower)/spanZ)
+    const shift=Math.max(0,Math.min(inset,inset-(W-26-free*spanX)))
+    base=scale=Math.max(.6,Math.min((W-26-shift)/spanX,free))
+    cx=(left+right)/2-1.5+shift/(2*scale)
+    cz=(top+bottom)/2-1+(lower-upper)/(2*scale)
+    draw();return
+   }
    base=scale=Math.max(.6,Math.min((W-26)/spanX,(H-upper-lower)/spanZ))
    cx=(left+right)/2-1.5;cz=(top+bottom)/2-1+(lower-upper)/(2*scale);draw();return
   }
@@ -96,7 +148,7 @@ export function planView(el,onMove){
  function render(data,opt,level,reset=true){
   l=level;let s=''
   const col='#293b36',edge='#526e68'
-  const {rails,posts,wingZ,tip,edge:deckZ,modern,volumes}=data.outdoor
+  const {rails,posts,wingZ,tip,edge:deckZ,modern,volumes,sw}=data.outdoor
   const previous=frame
   frame=modern?sheet(data,l):null
   const yardEdge=modern?frame.top:Math.min(tip,deckZ)
@@ -153,6 +205,12 @@ export function planView(el,onMove){
    }
    s+=wall(last,b)+'</g>'
   }
+  if(sw&&!l){
+   s+=bayArrows(data)
+   s+='<style>[data-overview="on"] .plan-detail,[data-overview="off"] .plan-summary{display:none}[data-overview="on"] .plan-size text{font-size:2.45px}</style><g class="plan-size">'
+   if(opt.dims)s+=upperOutline(volumes,opt.labels)
+   s+='</g><g class="plan-detail">'
+  }
   for(let {x,z,name,id,x1,z1,x2,z2,l:fl} of data.rooms)if(fl===l&&opt.labels){
    if(id==='outside'||id==='exttop'){s+=label(x,z,l?'DN':'UP',1.1);continue}
    let dim=opt.dims&&!['stair','landing','vest'].includes(id)
@@ -180,18 +238,31 @@ export function planView(el,onMove){
    if(dim)s+=label(x,z+1.14,num,modern?Math.min(1.15,available/(num.length*.57)):1.15,'#4c6960')
    if(vertical)s+='</g>'
   }
+  if(sw&&!l){
+   s+='</g><g class="plan-summary">'
+   if(opt.labels)s+=overviewLabels(data.rooms)
+   s+='</g><g class="plan-size">'
+  }
   if(opt.dims){
    const dim=(x,z,e,text)=>line(x,z,e,z,edge,.076)+line(x-.36,z+.42,x+.36,z-.42,edge,.12)+line(e-.36,z+.42,e+.36,z-.42,edge,.12)+label((x+e)*.5,z-.59,text,1.27)
    if(modern&&l&&volumes.length>1&&volumes.every(v=>v.x2-v.x1>=5)){
     for(const v of volumes)s+=dim(v.x1,yardEdge-2,v.x2,feet(v.x2-v.x1))
-   }else s+=dim(2,yardEdge-2,38,'36′')
-   s+=dim(l?2:-42,l?(modern?frame.bottom+2.8:15):25,38,l?'36′':'80′')
-   if(!l)s+=dim(38,33.2,64,'26′')
+   }else s+=dim(2,yardEdge-2,38,sw&&!l?'36′ upper':'36′')
+   s+=dim(l?2:-42,l?(modern?frame.bottom+2.8:15):25,38,l?'36′':sw?'80′ × 40′':'80′')
+   if(sw&&l){
+    const end=data.outdoor.westEdge
+    if(end>38)s+=dim(38,frame.bottom+2.8,end,feet(end-38))
+   }else if(!l&&sw){
+    const {x1,x2,z1,z2}=data.garage
+    s+=dim(x1,z2+5.8,x2,feet(x2-x1))
+    s+=`<g transform="translate(${x1-3},${z1}) rotate(90)">${dim(0,0,z2-z1,feet(z2-z1))}</g>`
+   }else if(!l)s+=dim(38,33.2,64,'26′')
    const rear=l?(modern?frame.rear:wingZ):-20,depth=(l?12:20)-rear
-   s+=`<g transform="translate(${modern?frame.left-3:l?-1:-45},${rear}) rotate(90)">${dim(0,0,depth,feet(depth))}</g>`
+   if(!sw||l)s+=`<g transform="translate(${modern?frame.left-3:l?-1:-45},${rear}) rotate(90)">${dim(0,0,depth,feet(depth))}</g>`
   }
   s+=label(modern?20:l?19:-11,yardEdge-5.4,'BACKYARD · SOUTH',1.15,'#526c61')
   s+=label(l?19:3,l?(modern?frame.bottom+5.8:18):29,'STREET · NORTH',1.15,'#526c61')
+  if(sw&&!l)s+='</g>'
   el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" aria-label="${l?'Upper':'Main'} floor schematic in feet">${s}</svg>${compass}`
   svg=el.firstElementChild
   const boundsChanged=!!previous!==!!frame||(frame&&Object.keys(frame).some(k=>previous[k]!==frame[k]))

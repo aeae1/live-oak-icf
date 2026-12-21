@@ -1,12 +1,12 @@
-import {arrival} from './front.js?v=3'
-import {gardenStairs} from './stairs.js?v=3'
-import {ceiling,roofStudy} from './roofs.js?v=3'
+import {arrival} from './front.js?v=4'
+import {gardenStairs} from './stairs.js?v=4'
+import {ceiling,roofStudy} from './roofs.js?v=4'
 import * as T from './vendor/three.module.min.js'
 import {furnish} from './furnish.js'
 import {shadeStructure} from './shade.js?v=2'
-import {garden} from './garden.js?v=3'
+import {garden} from './garden.js?v=4'
 import {dining} from './dining.js?v=2'
-import {levelY as Y,site} from './house.js?v=3'
+import {levelY as Y,site} from './house.js?v=4'
 const v=(x,y,z)=>new T.Vector3(x,y,z),boxGeo=new T.BoxGeometry()
 const paint=new Map()
 function mat(color){
@@ -172,13 +172,13 @@ export function build(data,opt,level){
   if(opt.solar)return
   const dx=X-x,dz=Z-z,dy=U-y,n=Math.ceil(Math.hypot(dx,dz)/5.3)
   for(let i=0;i<=n;i++)b(x+dx*i/n,y+dy*i/n+1.69,z+dz*i/n,.14,3.4,.14,iron)
-  if(z< -19&&opt.rail==='glass'){
+  if((z< -19||data.outdoor.sw&&x>=37.9)&&opt.rail==='glass'){
    for(let i=0;i<n;i++){
     const pt=(k,h)=>[x+dx*k/n,y+dy*k/n+h,z+dz*k/n]
     face([pt(i,.19),pt(i+1,.19),pt(i+1,3.32),pt(i,3.32)],glass)
    }
    beam(x,y+.12,z,X,U+.12,Z,.13,.18,iron)
-  }else if(z< -19&&opt.rail==='picket'){
+  }else if((z< -19||data.outdoor.sw&&x>=37.9)&&opt.rail==='picket'){
    const m=Math.ceil(Math.hypot(dx,dz)/.37)
    for(let i=1;i<m;i++)b(x+dx*i/m,y+dy*i/m+1.69,z+dz*i/m,.058,3.4,.058,iron)
    beam(x,y+.19,z,X,U+.19,Z,.09,.1,iron)
@@ -273,6 +273,14 @@ export function build(data,opt,level){
    }
    for(let x of [30.8,32.4]) b(x,5.96,-3.8,1.57,3.8,1.26,timber)
   }
+  if(data.outdoor.sw){
+   for(const z of [-18.37,-6.76,3.7,10.53]){
+    b(38.16,6.48,z,.33,2.04,.4,iron)
+    b(38.365,6.48,z,.11,1.72,.245,bulb)
+   }
+   b(37.94,10.21,-4,1.14,.49,32,iron)
+   for(let z=-18.5;z<11;z+=4.85)b(38.63,10.36,z,.48,.14,.48,bulb)
+  }
   for(let x of [3,19.03,36.24]){
    b(x,6.58,-20.17,.37,2.24,.33,iron)
    b(x,6.58,-20.365,.23,1.95,.1,bulb)
@@ -312,7 +320,7 @@ export function build(data,opt,level){
     for(let x of [a,end])seam(x,y,z,mid,h,q)
    }
   }
-  hip(-44,-22,-19.87,22,10.85,14.3);hip(37,-8,66,32,10.9,14.8)
+  hip(-44,-22,-19.87,22,10.85,14.3);if(!data.outdoor.sw)hip(37,-8,66,32,10.9,14.8)
   for(let x of [-21,3]){
    panel([x,14.05,-21.5],[x,14.05,21.6],[-9,20.8,21.6],[-9,20.8,-21.5])
    for(let z=-21.3;z<21.8;z+=1.4)seam(x,14.05,z,-9,20.8,z)
@@ -329,11 +337,12 @@ export function build(data,opt,level){
   b(-9,19.74,0,.65,.66,39,timber)
   b(-20.3,10.3,-11.2,3.0,20.6,5.2,stone);b(-20.3,20.64,-11.2,3.84,.28,5.54,ivory);b(-20.3,21.12,-11.2,2.8,.83,4.6,iron);b(-20.3,21.7,-11.2,3.99,.24,5.66,rib)
   b(-18.91,6.6,-10.9,1.65,13.2,7.38,stone)
-  b(-31,10.42,0,22,.24,40,plaster);b(51,10.46,12,26,.26,36,plaster)
+  b(-31,10.42,0,22,.24,40,plaster);if(!data.outdoor.sw)b(51,10.46,12,26,.26,36,plaster)
   b(23.5,10.42,15.9,29,.24,8.2,plaster)
-  panel([9,11,21.7],[38.7,11,21.7],[38.7,12.6,11.5],[9,12.6,11.5])
-  for(let x=9;x<39;x+=1.3)seam(x,11,21.7,x,12.6,11.5)
-  if(modern)arrival({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb})
+  const e=data.outdoor.sw?38:38.7
+  panel([9,11,21.7],[e,11,21.7],[e,12.6,11.5],[9,12.6,11.5])
+  for(let x=9;x<(data.outdoor.sw?38:39);x+=1.3)seam(x,11,21.7,x,12.6,11.5)
+  if(modern)arrival({data,hip,face,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb})
   else{
   // Slim projecting entry frame
   b(3,11.06,18.5,14,.6,8.7,metal)
@@ -401,6 +410,6 @@ export function build(data,opt,level){
  }
  if(all&&!modern)shadeStructure(data,opt,b,{timber,ivory,stone,iron})
  let out=batch(group)
- if(all&&!opt.solar){let ground=garden(T,{...site,open:modern});for(let m of ground.children)m.name='Garden';out.add(ground)}
+ if(all&&!opt.solar){let ground=garden(T,{...site,garage:data.garage||site.garage,open:modern});for(let m of ground.children)m.name='Garden';out.add(ground)}
  return out
 }

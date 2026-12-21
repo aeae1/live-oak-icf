@@ -1,4 +1,4 @@
-import {remodel} from './alternatives.js?v=3'
+import {remodel} from './alternatives.js?v=4'
 // All three views use these same coordinates, in feet. +z faces the street.
 export const levelY=11.5
 export const site={xmin:-42,xmax:38,front:20,back:-20,entryX:3,garage:{x1:38,x2:64,z1:-6,z2:30}}

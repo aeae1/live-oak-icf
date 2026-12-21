@@ -14,6 +14,12 @@ function section(data){
  const valley=Math.min(27,Math.max(13,joint))
  let points,pitch=0,eave=1.65
  switch(id){
+  case 'cross':
+   points=[[X,24],[U,24]];eave=2.2;break
+  case 'southSlope':
+   points=[[X,26.5],[U,26.5]];pitch=-.175;eave=3.5;break
+  case 'westlight':
+   points=[[X,25.8],[25,23.97],[25,30.6],[U,27.52]];pitch=-.038;eave=2.1;break
   case 'twin':
    points=[[X,24.15],[(X+valley)/2,32.2],[valley,24.15],[(U+valley)/2,30.3],[U,24.15]]
    eave=1.4;break
@@ -58,6 +64,7 @@ function section(data){
   const slope=(k-h)/(e-a)
   // The hip is the minimum of the side rake and the two roof end planes.
   const planes=[[slope,pitch,h-a*slope]]
+  if(id==='cross')planes.splice(0,1,[0,.39,24-back*.39],[0,-.39,24+street*.39])
   if(id==='hip')planes.push([0,.4,24-back*.4],[0,-.4,24+street*.4])
   const y=(x,z)=>Math.min(...planes.map(([m,n,c])=>m*x+n*z+c))
   strips.push({a,e,planes,y,slope})
@@ -125,7 +132,7 @@ export function roofStudy({data,b,beam,face,panel,seam,timber,metal,iron,ivory,s
   const a=Math.max(r.a,p.a),e=Math.min(r.e,p.e),z=r.z
   if(e-a<.001)continue
   const rect=[[a,z],[e,z],[e,street],[a,street]]
-  if(id!=='hip'){
+  if(id!=='hip'&&id!=='cross'){
    panel(...rect.map(([x,k])=>[x,p.y(x,k),k]))
   }else for(const plane of p.planes){
    let poly=rect
@@ -198,7 +205,7 @@ export function roofStudy({data,b,beam,face,panel,seam,timber,metal,iron,ivory,s
    const path=along(p,...point(a),...point(e))
    for(let [s,t] of spans(path)){
     const [x,h,z]=s,[u,k,v]=t
-    const glassBand=clear&&Math.max(h,k)-base>1.48
+    const glassBand=clear&&Math.max(h,k)-base>(data.outdoor.sw?.54:1.48)
     const high=lower(s,skin-.02),end=lower(t,skin-.02)
     const front=[[x,base,z],[u,base,v],end,high]
     if(glassBand){
@@ -232,7 +239,7 @@ export function roofStudy({data,b,beam,face,panel,seam,timber,metal,iron,ivory,s
     const u=x+sign*2.13
     beam(x,cap(x,c)-3.04,c-.29,u,cap(u,c)-.42,c-.29,.27,.37,timber)
    }
-   if((screen||id==='mono')&&edge===38&&w>6){
+   if(!data.outdoor.sw&&(screen||id==='mono')&&edge===38&&w>6){
     for(let i=1;i<=4;i++){
      const u=x+sign*(.5+i*.37)
      column(u,z-.1,11.54,cap(u,c)-.5,.11,.37,timber)
@@ -249,6 +256,35 @@ export function roofStudy({data,b,beam,face,panel,seam,timber,metal,iron,ivory,s
     for(const u of [x-(x-a)*.62,x+(e-x)*.62])
      beam(x,23.05,c-.23,u,cap(u,c)-.37,c-.23,.16,.24,iron)
    }
+  }
+ }
+
+ if(!data.outdoor.sw)return
+ const {shade}=data.outdoor,z=volumes.at(-1).z1
+ // The transom rail, cedar columns and thin eave continue around the corner.
+ // All shading sits above the sliders and leaves the deck edge open.
+ const len=11-z
+ b(38.04,20.59,(z+11)/2,.46,.24,len,timber)
+ for(const k of [z+.42,0,10.93]){
+  column(37.74,k,11.5,cap(37.74,k),.48,.48,timber)
+ }
+ if(shade==='arbor'){
+  const end=Math.min(46.6,data.outdoor.westEdge-.35)
+  for(const k of [z+.5,(z+10)/2,10]){
+   beam(37.91,21.36,k,end,21.36,k,.37,.48,iron)
+   beam(37.93,20.68,k,end-4.16,21.28,k,.17,.19,iron)
+  }
+  for(const x of [38.24,end-.3])b(x,21.63,(z+10)/2,.27,.38,len-.55,iron)
+  for(const k of centers(z,10.8,.81))b((38+end)/2,21.99,k,end-38,.38,.17,timber)
+ }else if(shade==='brow'){
+  const w=Math.min(6.25,data.outdoor.westEdge-39),x=38+w
+  panel([37.6,21.72,z-1.7],[x,21.37,z-1.7],[x,21.37,11.7],[37.6,21.72,11.7])
+  for(const k of centers(z-1,11.4,3.5))beam(37.79,21.18,k,x-.17,20.84,k,.25,.34,timber)
+  b(x,21.09,(z+10)/2,.17,.58,len+2.5,iron)
+ }else if(shade==='fins'){
+  for(const k of centers(z+.6,10.98,3.9)){
+   const depth=1.23+.27*Math.sin(k*.73)
+   column(38+depth/2,k,20.9,cap(37.5,k),depth,.15,timber)
   }
  }
 }

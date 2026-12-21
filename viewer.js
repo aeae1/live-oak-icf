@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import {OrbitControls} from './vendor/OrbitControls.js'
-import {build} from './architecture.js?v=3'
+import {build} from './architecture.js?v=4'
 
 // Prepare the sky only once per change of tree distance. Reading the narrow
 // edge strips avoids a readback of the entire panorama during startup.
@@ -237,7 +237,7 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
    refresh();status('Render unavailable',false)
   }
   try{
-   const {cpuRender}=await import('./tracing/cpu.js?v=3.1')
+   const {cpuRender}=await import('./tracing/cpu.js?v=4.1')
    if(!valid(t))return
    const stop=cpuRender(scene,camera,sunBase,canvas,composite,(s,b)=>report(t,s,b),()=>valid(t),fail,opts.samples)
    if(valid(t))stopCPU=stop
@@ -311,6 +311,23 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
     span=dx+(name==='Reverse'?20:13);alt=dz+15;center=[cx,11.5,(z1+z2)/2]
    }else if(layer===0||name==='Aerial'){
     center[2]=(z1+30)/2;alt=Math.max(alt,30-z1+18)
+   }
+  }
+  if(outdoor?.sw&&!isWalk){
+   // Keep the garden camera centered on the glass corner. Only the street
+   // and whole-house views need to include the garage at the far east end.
+   const {x1,x2,z1,z2}=bounds,dx=x2-x1,dz=z2-z1,mid=(x1+x2)/2
+   if(name==='Deck'||name==='Lawn'){
+    dir=[.85,name==='Lawn'?-.08:.32,-1];center=[24+(mid-26)*.56,11.7,-18+.35*(z1+41)]
+    span=Math.max(86,dx+20+Math.max(0,-z1-42)*.45);alt=54+Math.max(0,-z1-42)*.4
+   }else if(name==='West'){dir=[1,.21,-.22];center=[36,12,(z1+12)/2];span=dz+18;alt=48}
+   else if(name==='Front'){span=154;alt=62;dir=[-.13,.19,1];center=[-16,9.5,16]}
+   else if(name==='Drive'){dir=[-.48,.17,1];center=[-55,6.1,outdoor.garage.z2-1];span=79;alt=44}
+   else if(name==='Sun'){span=dx+10;alt=dz+14;center=[mid,11.5,(z1+z2)/2]}
+   else if(name==='Yard'){span=151;alt=72;dir=[.29,.15,-1];center=[-6,9,-8]}
+   else if(layer===0||name==='Aerial'){
+    span=178;alt=Math.max(123, 38-z1+24);center=[(x2-78)/2,4,(z1+outdoor.garage.z2)/2]
+    if(name==='Aerial')dir=[.42,1.35,-1]
    }
   }
   controls.maxPolarAngle=isWalk?2.14:name==='Lawn'?1.69:Math.PI*.5
