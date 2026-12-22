@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f8f3">
+<title>House research · Live Oak House</title>
+<link rel="stylesheet" href="research.css?v=6">
+<script src="research.js?v=6" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#index">Jump to the houses</a>
+<header>
+  <nav class="wrap">
+    <a class="brand" href="./?v=6&amp;view=Ideas">
+      <svg viewBox="0 0 48 45" width="42" height="40" aria-hidden="true"><path d="M3 37V13l21-7v31H3Zm10 0V22L34 14l11 10v13H13Zm19 0V24h5v13M3 19l21-7"/></svg>
+      <span>Live Oak House<small>ICF design studio</small></span>
+    </a>
+    <a class="back" href="compare.html?v=6">Compare</a><a class="back" href="./?v=6&amp;view=Ideas"><i data-icon="back"></i>Study gallery</a>
+  </nav>
+</header>
+<main class="wrap">
+  <section class="hero" aria-label="Research brief">
+    <div class="intro">
+      <p class="eyebrow">Design research <span>Hill Country</span></p>
+      <h1 id="title">A house among <br>the <em>oaks</em></h1>
+      <p class="lead" id="brief">The balcony wraps southwest. The garage faces north. How could the rest of the house bring the woods closer, even across a wide clearing?</p>
+      <a class="jump" id="jump" href="#index"><span id="jumpText">Browse the houses</span><i data-icon="down"></i></a>
+    </div>
+    <figure>
+      <a id="illustration" href="./?v=6&amp;idea=113&amp;view=House">
+        <img id="model" width="840" height="504" src="previews/roof/113.webp" alt="Roof study for Live Oak House 113">
+      </a>
+      <figcaption>
+        <b id="design">Our study #113</b>
+        <div class="views">
+          <a id="house" href="./?v=6&amp;idea=113&amp;view=House">3D model</a>
+          <a id="main" href="./?v=6&amp;idea=113&amp;view=Main">Main floor</a>
+          <a id="upper" href="./?v=6&amp;idea=113&amp;view=Plan">Upstairs</a>
+        </div>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="index" aria-label="Built houses">
+    <div class="line">
+      <h2>Built houses</h2>
+      <button id="saved" aria-pressed="false"><i data-icon="bookmark"></i>Saved <span id="numSaved">0</span></button>
+    </div>
+    <div class="filters" role="search">
+      <label class="search"><i data-icon="search"></i><input type="search" id="q" placeholder="Search architects, places or ideas" aria-label="Search houses, architects, places or ideas" autocomplete="off"></label>
+      <select id="group" aria-label="Collection">
+        <option value="">All collections</option>
+        <option value="Texas">Texas</option>
+        <option value="Cabins">Cabins</option>
+        <option value="Northeast">Northeast</option>
+        <option value="Global">International</option>
+      </select>
+      <select id="idea" aria-label="Related Live Oak study"><option value="">All studies</option></select>
+      <label class="check"><input type="checkbox" id="plans">With floor plans</label>
+    </div>
+    <div id="topics" role="group" aria-label="Design topic"></div>
+    <div class="summary">
+      <p id="result" role="status">Loading projects…</p>
+      <button id="copy" hidden><i data-icon="copy"></i>Copy notes</button>
+      <button id="reset" hidden>Reset filters</button>
+    </div>
+    <p id="hint" hidden></p>
+    <div id="grid"></div>
+    <noscript>Turn on JavaScript to browse the references.</noscript>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Project links open the source publications. The design sketches and suggestions are for Live Oak House. Study numbers link to related layouts in the gallery.</p>
+    <a href="#top">Back to top <i data-icon="up"></i></a>
+  </div>
+</footer>
+<a id="float" href="#index" hidden><i data-icon="up"></i>Filters</a>
+<dialog id="manual">
+  <h3>Saved notes</h3>
+  <p>Select and copy the ideas you want to share.</p>
+  <textarea id="notes" aria-label="Saved notes" rows="10" readonly></textarea>
+  <form method="dialog"><button>Done</button></form>
+</dialog>
+</body>
+</html>

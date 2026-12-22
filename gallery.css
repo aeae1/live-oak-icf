@@ -80,3 +80,35 @@
  #gallery #filterRow:has(#garageFilter:not([hidden])){grid-template-columns:1fr 1fr}
  #filterRow:has(#garageFilter:not([hidden])) #seriesFilter{grid-column:auto}
 }
+
+.galleryHead,.cardNav{display:flex;align-items:center;gap:16px}
+.studyLink,.cardNav a,.cardNav button{font-size:.86rem;font-weight:550;color:var(--green);text-decoration:none}
+.studyLink{border-bottom:1px solid #90aaa0;padding:3px 0;white-space:nowrap}
+.studyLink:hover,.cardNav a:hover,.cardNav button:hover{color:#a4512d}
+.card.whole{display:flex;flex-direction:column}
+.card.whole .openStudy{display:flex;align-items:stretch;flex-direction:column}
+#gallery .whole .cardLabel{gap:6px;padding-bottom:10px}
+#gallery .whole .cardFacts{font-weight:620}
+#gallery .whole .blurb{font-size:.9rem;line-height:1.42;white-space:normal;color:#4e605a}
+.cardNav{margin:auto 15px 0;border-top:1px solid #e8ece7;justify-content:space-between}
+.cardNav button{padding:0;min-height:40px;gap:7px}
+.cardNav i svg{width:16px;height:16px}
+.wholeSet #familyFilter{order:-1}
+.wholeSet #seriesFilter{order:-2}
+#gallery #filterRow{flex-wrap:wrap}
+@media(max-width:970px){
+ .shelf{flex-wrap:wrap}
+ .wholeSet #angle{max-width:100%}
+}
+@media(max-width:650px){
+ #gallery.wholeSet #filterRow{grid-template-columns:1.1fr .95fr}
+ #gallery.wholeSet #garageFilter{display:none}
+ #gallery.wholeSet #angle button{gap:2px;font-size:.78rem;padding-inline:2px}
+ #gallery.wholeSet #angle button i{display:none}
+ .galleryHead{flex-wrap:wrap;gap:4px 13px;margin-bottom:6px}
+ .galleryHead h2{margin:0}
+ .shelf>div:first-child{width:100%}
+ .galleryHead .studyLink{margin-left:auto;font-size:.8rem}
+ .cardNav{margin-inline:12px}
+}
+@media(max-width:650px){.galleryHead h2{font-size:1.37rem;margin-right:auto}.galleryHead .studyLink{font-size:.78rem;margin-left:0}.galleryHead{gap:7px}}

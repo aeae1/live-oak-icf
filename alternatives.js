@@ -1,6 +1,6 @@
-import {northGarage} from './northgarage.js?v=5'
-import {forms} from './forms.js?v=5'
-import {interior} from './interior.js?v=5'
+import {northGarage} from './northgarage.js?v=6'
+import {forms} from './forms.js?v=6'
+import {interior} from './interior.js?v=6'
 
 const rect=(x1,z1,x2,z2)=>({x1,z1,x2,z2})
 const sorted=a=>[...new Set(a)].sort((a,b)=>a-b)
@@ -109,7 +109,9 @@ export function remodel(data,opt){
  interior(data,opt)
  const outdoorRoom=(id,name,l,r,desc)=>rooms.push({id,name,l,...r,x:middle(r.x1,r.x2),z:middle(r.z1,r.z2),desc,type:'outdoor'})
  function furnish(l,kind,x,z,w,d,rot=0){furniture.push({l,kind,x,z,w,d,rot,v:3})}
- const [cx,depth,type]=seats,cz=-depth
+ const [cx,depth,type]=seats
+ // Reserve a walk along the lounge glass connecting the two terrace arms.
+ const cz=design.wild?Math.min(-depth,volumes[1].z1-[6.2,7.1,4.9][type]):-depth
  // Choose the largest contiguous platform containing the sun seating for the
  // plan label. Smaller links can still be selected to pin a suggestion.
  function zone(x,z,regions){

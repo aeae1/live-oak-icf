@@ -1,4 +1,6 @@
-// Run with Node 22+ using node verify.mjs
+// Node 22+. By default exercise all designs, meshes, statistics and previews.
+// --quick omits mesh generation. --legacy or --wild restricts the series.
+// --source checks the models before regenerating statistics and thumbnails.
 import assert from 'node:assert/strict'
 import {layout} from './house.js'
 import {symbol} from './symbols.js'
@@ -120,6 +122,144 @@ function clearFurniture(items){
   assert.ok([...axes(a),...axes(b)].some(apart),'Overlap '+JSON.stringify([a,b]))
  }
 }
+// Check a path through the drawn doorways, independently of room names.
+// This is a schematic layout test, not a code or accessibility assessment.
+// Stamp obstacles onto a 3-inch grid, then test a 30-inch square walking footprint.
+function checkRoutes(data,interior,blocks,items,l){
+ const rooms=data.rooms.filter(r=>r.l===l&&r.type!=='outdoor'&&!['stair','landing'].includes(r.id))
+ const step=4,radius=1.25
+ const minX=Math.floor(Math.min(...interior.map(s=>s.x1)))-2,minZ=Math.floor(Math.min(...interior.map(s=>s.z1)))-2
+ const w=Math.ceil(Math.max(...interior.map(s=>s.x2))-minX+2)*step
+ const h=Math.ceil(Math.max(...interior.map(s=>s.z2))-minZ+2)*step
+ const cells=new Uint8Array(w*h),queue=new Int32Array(w*h)
+ function span(r,margin,cb){
+  const a=Math.max(0,Math.ceil((r.x1-minX-margin)*step-.5+1e-7)),b=Math.min(w,Math.ceil((r.x2-minX+margin)*step-.5-1e-7))
+  const c=Math.max(0,Math.ceil((r.z1-minZ-margin)*step-.5+1e-7)),d=Math.min(h,Math.ceil((r.z2-minZ+margin)*step-.5-1e-7))
+  for(let j=c;j<d;j++)if(cb(j*w+a,j*w+b))return true
+  return false
+ }
+ const paint=(r,m,n)=>span(r,m,(a,b)=>{cells.fill(n,a,b)})
+ for(const r of interior)paint(r,0,1)
+ for(const r of blocks)paint(r,radius,0)
+ for(const f of items)paint(footprint(f),radius,0)
+ const pos=(x,z)=>Math.floor((x-minX)*step)+Math.floor((z-minZ)*step)*w
+ // Start from the appropriate side of the interior switchback stair.
+ let beg=0,end=0
+ function visit(i){if(cells[i]===1){queue[end++]=i;cells[i]=2}}
+ visit(pos(l?9.9:5.7,l?-4.5:-4))
+ assert.ok(end,'No access to the foot of the stair')
+ while(beg<end){
+  const i=queue[beg++]
+  visit(i+1);visit(i-1);visit(i+w);visit(i-w)
+ }
+ const reachable=r=>span(r,-radius,(a,b)=>cells.subarray(a,b).includes(2))
+ const missing=rooms.filter(r=>!reachable(r)).map(r=>r.id)
+ assert.deepEqual(missing,[],'No interior route from the stair to '+missing.join(', '))
+ if(l)return
+ const [x,z]=data.outdoor.entry
+ assert.ok(reachable({x1:x-2,x2:x+2,z1:z-3,z2:z+1}),'No approach to front door')
+}
+
+// Test the quarter-circle drawn by each hinged door on the plan. The hinge
+// is at the start of the opening, with the leaf rotating into the signed side.
+function checkDoorSwings(walls,boxes){
+ for(const {axis,p,op} of walls)for(const [u,v,,,kind,sign=1] of op){
+  if(kind!=='door')continue
+  for(const r of boxes){
+   const [a,b,c,d]=axis==='x'?[r.x1,r.x2,r.z1,r.z2]:[r.z1,r.z2,r.x1,r.x2]
+   if(b<=u||(sign>0?d<=p:c>=p))continue
+   const nearest=Math.hypot(Math.max(a-u,0),Math.max(0,sign>0?c-p:p-d))
+   assert.ok(nearest>=v-u-1e-6,'Blocked door swing '+JSON.stringify({axis,p,u,v,r}))
+  }
+ }
+}
+
+// At floor height, windows and fixed glass are physical obstacles. Door
+// leaves are treated as open. Keep these rectangles independent of meshes.
+function partitions(walls){
+ const pieces=[]
+ for(const w of walls){
+  const add=(a,b)=>{
+   if(a>=b)return
+   const p=w.p-w.t/2,q=w.p+w.t/2
+   pieces.push(w.axis==='x'?{x1:a,x2:b,z1:p,z2:q}:{x1:p,x2:q,z1:a,z2:b})
+  }
+  let start=w.a
+  for(const [a,b,sill,height,type] of w.op){
+   if(sill!==0||height<6||!['door','open','entry','slider'].includes(type))continue
+   add(start,a);start=b
+  }
+  add(start,w.b)
+ }
+ return pieces
+}
+function checkContents(data,l){
+ const inside=data.slabs.filter(r=>r.l===l&&['garage','floor'].includes(r.material))
+ const walls=data.walls.filter(w=>w.l===l)
+ const solids=partitions(walls)
+ const furnishings=data.furniture.filter(f=>f.l===l&&f.v!==3&&f.kind!=='rug')
+ clearFurniture(furnishings)
+ checkDoorSwings(walls,[...solids,...furnishings.map(footprint)])
+ for(const f of furnishings){
+  const box=footprint(f)
+  assert.ok(covered(box,inside),'Furniture off floor '+JSON.stringify(f))
+  for(const r of solids){
+   if(!overlap(box,r))continue
+   clearFurniture([f,{kind:'wall',x:(r.x1+r.x2)/2,z:(r.z1+r.z2)/2,w:r.x2-r.x1,d:r.z2-r.z1,rot:0}])
+  }
+ }
+ checkRoutes(data,inside,solids,furnishings,l)
+}
+
+function checkWings(data,main){
+ const {outdoor:o,rooms,walls,slabs,furniture,garage:g}=data
+ assert.ok(o.sw&&o.pond&&o.modern)
+ assert.ok(o.wings.length>=2)
+ assert.equal(sum(o.wings),sum(main))
+ assert.equal(o.mainArea,sum(main))
+ clear([...o.wings,g])
+ const upper=slabs.filter(s=>s.l)
+ for(const r of o.wings){
+  assert.ok(r.x2>r.x1&&r.z2>r.z1&&r.role&&r.roof&&r.mat,'Invalid wing '+JSON.stringify(r))
+  assert.ok(covered(r,main),'Wing without matching slab')
+  if(!['core','link'].includes(r.role)&&r.roof!=='flat'){
+   assert.ok(!upper.some(s=>overlap(r,s)),'Sloping roof below the upper floor or deck '+JSON.stringify(r))
+  }
+ }
+ signatures.add(JSON.stringify(o.wings.map(r=>[r.x1,r.x2,r.z1,r.z2]).sort()))
+ assert.ok(g.x2<=0&&g.z2>0,'Garage not on northeast side')
+ assert.ok(covered(g,slabs.filter(s=>s.material==='garage')))
+ assert.ok(!main.some(r=>r.z2>g.z2&&r.x1<g.x2&&r.x2>g.x1),'Obstructed north drive')
+ const cars=furniture.filter(f=>f.kind==='car').sort((a,b)=>a.x-b.x)
+ assert.deepEqual(cars.map(f=>f.x),[6,18,30].map(v=>g.x1+v))
+ for(const id of ['primary','great','kitchen','stair','garage','bar','corner','lounge','landing']){
+  assert.ok(rooms.some(r=>r.id===id),'Missing room '+id)
+ }
+ const stair=rooms.find(r=>r.id==='landing')
+ assert.ok(covered(stair,main),'Interior stair misses main floor')
+ assert.ok(!furniture.some(f=>!f.l&&overlap(footprint(f),stair)),'Furniture blocks interior stair')
+ const [x,z]=o.entry
+ assert.ok(walls.some(w=>!w.l&&w.axis==='x'&&Math.abs(w.p-z)<=1&&w.op.some(([a,b,y,,kind])=>kind==='entry'&&a<x&&x<b&&y===0)),'Entry location does not match front door')
+ const approach={x1:x-3,x2:x+3,z1:z,z2:z+30}
+ assert.ok(![...main,g].some(r=>overlap(approach,r)),'Blocked front walk')
+ checkContents(data,0)
+}
+
+function checkWrap(o,deck,chairs){
+ // Keep a continuous three-foot strip free of furniture along both glazed
+ // facades. Include a clear square on the deck at each top tread.
+ const {x1,x2,z1,z2}=o.volumes.at(-1)
+ const walk=[{x1,x2:x2+3,z1:z1-3,z2:z1},{x1:x2,x2:x2+3,z1,z2}]
+ for(const {x,z,X,Z,y} of o.stairs){
+  if(y!==11.5)continue
+  walk.push(footprint({x:x-1.5*Math.sign(X-x),z:z-1.5*Math.sign(Z-z),w:3,d:3}))
+ }
+ for(const r of walk){
+  assert.ok(covered(r,deck),'Missing deck along southwest path or stair')
+  for(const chair of chairs)assert.ok(!overlap(chair,r),'Obstructed deck path '+JSON.stringify(chair))
+ }
+}
+
 function checkStudy(s,data){
  const {walls,rooms,slabs,furniture,outdoor:o}=data
  const deck=slabs.filter(r=>r.material==='deck'),patio=slabs.filter(r=>r.material==='terrace')
@@ -127,14 +267,17 @@ function checkStudy(s,data){
  assert.equal(new Set(rooms.map(r=>r.id)).size,rooms.length)
  for(const r of [...slabs,...rooms])assert.ok(r.x1<r.x2&&r.z1<r.z2)
  for(const l of [0,1])clear(slabs.filter(r=>r.l===l))
- assert.equal(sum(floor(0)),3140)
+ const mainArea=sum(floor(0))
+ assert.equal(!!s.wild,!!o.wild)
+ if(s.wild)checkWings(data,floor(0))
+ else assert.equal(mainArea,3140)
  assert.equal(sum(floor(1))+area(rooms.find(r=>r.id==='landing')),o.upperArea)
- assert.equal(o.grossArea,o.upperArea+3140)
+ assert.equal(o.grossArea,o.upperArea+mainArea)
  assert.ok(o.grossArea>=3500&&o.grossArea<=4500)
  assert.equal(sum(deck),o.deckArea+(o.modern?0:35))
- assert.equal(sum(deck),s.area)
+ if(!source)assert.equal(sum(deck),s.area)
  assert.equal(sum(patio),o.terraceArea)
- for(const n of [s.east,s.west])assert.ok(n>=0&&n<=100)
+ if(!source)for(const n of [s.east,s.west,...(s.sw?[s.swSun]:[])])assert.ok(n>=0&&n<=100)
  for(const w of walls){
   assert.ok(w.b>w.a&&w.h>0&&w.t>0)
   let end=w.a
@@ -146,9 +289,11 @@ function checkStudy(s,data){
  // +Z is north. Compare the outer faces opposite the upper bedroom wall,
  // excluding the projecting garage and the five-foot entry recess.
  const street=l=>Math.max(...walls.filter(w=>w.l===l&&w.axis==='x'&&w.a<=20&&w.b>=20).map(w=>w.p+w.t/2))
- assert.equal(street(0),20)
  assert.equal(street(1),12)
- assert.equal(street(0)-street(1),8)
+ if(!s.wild){
+  assert.equal(street(0),20)
+  assert.equal(street(0)-street(1),8)
+ }
  assert.ok(street(1)<Math.max(...floor(0).map(r=>r.z2)))
  if(!o.modern)return
 
@@ -156,12 +301,15 @@ function checkStudy(s,data){
  if(form.sw){
   assert.ok(o.sw)
   const g=data.garage
-  assert.equal(g.x2,-42)
-  assert.equal(g.x1,-78)
-  assert.equal(g.z1,form.garageZ)
+  if(!s.wild){
+   assert.equal(g.x2,-42)
+   assert.equal(g.x1,-78)
+   assert.equal(g.z1,form.garageZ)
+  }
+  assert.equal(g.x2-g.x1,36)
   assert.equal(g.z2,g.z1+26)
   assert.equal(sum(slabs.filter(s=>s.material==='garage')),936)
-  assert.deepEqual(walls.flatMap(w=>w.op.filter(t=>t[4]==='bay').map(([a,b])=>[w.axis,w.p,(a+b)/2,b-a])),[-72,-60,-48].map(x=>['x',g.z2-.5,x,9]))
+  assert.deepEqual(walls.flatMap(w=>w.op.filter(t=>t[4]==='bay').map(([a,b])=>[w.axis,w.p,(a+b)/2,b-a])),[6,18,30].map(x=>['x',g.z2-.5,g.x1+x,9]))
   assert.ok(furniture.filter(f=>f.kind==='car').every(c=>c.rot===0&&covered(footprint(c),[g])))
   const west=walls.find(w=>w.l&&w.axis==='z'&&w.p===37.5)
   assert.equal(west.mat,'timber')
@@ -183,11 +331,11 @@ function checkStudy(s,data){
  let last=east
  const apron=form.edges.reduce((n,[end,d])=>{const part=((o.pond?Math.max(d,31):d)-20)*(end-last);last=end;return n+part},0)
  const sides=form.sides.reduce((n,[a,b,h,t])=>n+(b-a)*(t-h),0)
- assert.equal(o.terraceArea,apron+sides)
+ if(!s.wild)assert.equal(o.terraceArea,apron+sides)
  assert.equal(o.upperArea,sum(o.volumes)-(2-east)*16)
  const floorInYard=(38-east)*16+36*16
  const extraPaving=o.pond?form.edges.reduce((t,[x,d],i)=>t+(x-(i?form.edges[i-1][0]:east))*Math.max(0,31-d),0):0
- assert.equal(o.deckArea,o.terraceArea-extraPaving+floorInYard-o.upperArea)
+ assert.equal(o.deckArea,apron+sides-extraPaving+floorInYard-o.upperArea)
  assert.equal(o.side,form.side)
  assert.ok(o.profile in profiles)
  for(const v of o.volumes){
@@ -205,6 +353,7 @@ function checkStudy(s,data){
  for(const beds of [1,2])for(const kitchenette of ['wall','island','peninsula']){
   const test=layout({...s.options,beds,kitchenette})
   assert.equal(test.rooms.filter(r=>r.id.startsWith('guest')).length,beds)
+  if(s.wild)checkContents(test,1)
   const inside=test.furniture.filter(f=>f.l&&f.z<0&&f.v!==3&&f.kind!=='rug')
   clear(inside.map(footprint))
   for(const f of inside)assert.ok(covered(footprint(f),o.volumes))
@@ -218,7 +367,23 @@ function checkStudy(s,data){
  for(const level of [0,1])clearFurniture(furniture.filter(f=>f.l===level&&f.v===3))
  for(const f of [...supports,...ground])assert.ok(covered(f,patio),'Outside patio '+JSON.stringify(f))
  for(const f of furniture.filter(f=>f.l&&f.v===3))assert.ok(covered(footprint(f),deck),'Outside deck '+JSON.stringify(f))
- checkStairs(o,deck,form.heads)
+ const runs=checkStairs(o,deck,form.heads)
+ if(s.wild){
+  checkWrap(o,deck,furniture.filter(f=>f.l&&f.v===3).map(footprint))
+  clear([...floor(0),data.garage,...runs,...o.landings,...supports])
+  // A chair can be under the high end of a descending stair. Test the
+  // actual low portion of each flight, allowing space for the stringers.
+  const low=runs.map((box,i)=>{
+   const {x,z,X,Z,y,Y}=o.stairs[i],k=Math.max(0,(y-8.5)/(y-Y))
+   const bounds={...box}
+   if(x<X)bounds.x1+=k*(X-x)
+   if(x>X)bounds.x2-=k*(x-X)
+   if(z<Z)bounds.z1+=k*(Z-z)
+   if(z>Z)bounds.z2-=k*(z-Z)
+   return bounds
+  })
+  clear([...low,...o.landings,...ground])
+ }
 }
 
 function checkStairs({stairs,landings,rails,volumes},deck,heads){
@@ -257,6 +422,7 @@ function checkStairs({stairs,landings,rails,volumes},deck,heads){
    assert.ok(!at(volumes,a-.03*dz,b+.03*dx)&&!at(volumes,a+.03*dz,b-.03*dx),'Guard across wall')
   }
  }
+ return flights
 }
 
 // Exercise actual SVG drawing, projection, and plan selection without a browser.
@@ -314,26 +480,36 @@ function checkMeshes(data,options){
 }
 const angles=['yard','upper','front']
 const quick=process.argv.includes('--quick')
-assert.equal(studies.length,113)
-assert.equal(new Set(studies.map(s=>s.id)).size,113)
-for(const s of studies){
+const source=process.argv.includes('--source')
+const legacyOnly=process.argv.includes('--legacy'),wildOnly=process.argv.includes('--wild')
+assert.ok(!legacyOnly||!wildOnly,'Select one series at a time')
+const selected=studies.filter(s=>s.wild?!legacyOnly:!wildOnly)
+const expected=Array.from({length:136},(_,i)=>String(i+1).padStart(2,'0')).concat('49B')
+assert.deepEqual(selected.map(s=>s.id).sort(),expected.filter(id=>Number(id)>=113?!legacyOnly:!wildOnly).sort())
+const signatures=new Set()
+let images=0
+for(const s of selected){
  const {id,options}=s
  try{
   assert.equal(studyFor(options).id,id)
-  assert.match(id,/^(?:0[1-9]|[1-6][0-9]|[789][0-9]|10[0-9]|11[0-2]|49B)$/)
+  assert.equal(!!s.wild,Number(id)>=113)
   assert.ok(summary(s).includes('#'+id)&&!summary(s).includes('undefined'))
   const data=layout(options)
   if(s.pond){
    const {volumes:[d,w],grossArea,deckArea}=data.outdoor
    assert.ok(d.z1<w.z1&&d.x2===w.x1)
    assert.ok(grossArea>=3500&&grossArea<=4500)
-   assert.equal(deckArea,s.area)
+   if(!source)assert.equal(deckArea,s.area)
    if(id==='97')assert.deepEqual([w.x2-w.x1,d.x2-d.x1,w.z1-d.z1,grossArea,deckArea],[30,16,16,4478,600])
   }
   checkStudy(s,data)
   checkPlans(data,options)
-  for(const angle of s.pond?[...angles,'roof']:angles)checkImage(id,angle)
+  if(!source)for(const angle of s.wild?[...angles,'roof','main']:s.pond?[...angles,'roof']:angles){
+   checkImage(id,angle);images++
+  }
   if(!quick)checkMeshes(data,options)
  }catch(e){console.error('Failed study #'+id);throw e}
 }
-console.log('Verified 113 studies, 226 plans, 355 gallery images'+(quick?' (mesh checks skipped).':' and 339 3D scenes.'))
+if(!legacyOnly)assert.equal(signatures.size,24,'Repeated ground floor footprint in new series')
+const n=selected.length
+console.log('Verified '+n+' studies, '+n*2+' plans'+(source?'':', '+images+' gallery images')+(quick?' (mesh checks skipped).':' and '+n*3+' 3D scenes.'))

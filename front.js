@@ -100,11 +100,11 @@ export function arrival({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,ri
 
 // A north-facing, three-bay garage. Use the exterior wall plane as the datum
 // so the entry court and the roof can move forward together in each study.
-function garageFront({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb,hip,face}){
+export function garageFront({data,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb,hip,face}){
  const {x1,x2,z1,z2}=data.garage
  const style=data.outdoor.garageRoof
  const flat=style==='flat',gable=style==='gable',saw=style==='saw',shed=style==='shed'
- const mid=(x1+x2)/2,zc=(z1+z2)/2,a=x1-1.75,e=x2+1.5,back=z1-1.5,front=z2+(flat?3.25:shed?3.46:2.32)
+ const mid=(x1+x2)/2,zc=(z1+z2)/2,a=x1-1.75,e=x2+(data.outdoor.wild?0:1.5),back=z1-(data.outdoor.wild?0:1.5),front=z2+(flat?3.25:shed?3.46:2.32)
  b(mid,10.44,zc,x2-x1,.3,z2-z1,ivory)
  // A waist-high limestone plinth is turned around the pier at each corner.
  // A dark reveal between the jambs and each door preserves the inset depth.

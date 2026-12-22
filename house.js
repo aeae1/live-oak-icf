@@ -1,4 +1,6 @@
-import {remodel} from './alternatives.js?v=5'
+import {wildForms} from './wild.js?v=6'
+import {ground} from './ground.js?v=6'
+import {remodel} from './alternatives.js?v=6'
 // All three views use these same coordinates, in feet. +z faces the street.
 export const levelY=11.5
 export const site={xmin:-42,xmax:38,front:20,back:-20,entryX:3,garage:{x1:38,x2:64,z1:-6,z2:30}}
@@ -150,6 +152,7 @@ export function layout(opt={}){
  if(!opt.form||opt.form==='original')return base
  const study=remodel(base,opt)
  if(study.outdoor.pond)pondGround(study)
+ if(wildForms[opt.form])ground(study,opt)
  return study
 }
 

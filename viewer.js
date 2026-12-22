@@ -1,7 +1,7 @@
-import {duskLighting} from './dusk.js?v=5'
+import {duskLighting} from './dusk.js?v=6'
 import * as T from './vendor/three.module.min.js'
 import {OrbitControls} from './vendor/OrbitControls.js'
-import {build} from './architecture.js?v=5'
+import {build} from './architecture.js?v=6'
 
 // Prepare the sky only once per change of tree distance. Reading the narrow
 // edge strips avoids a readback of the entire panorama during startup.
@@ -81,6 +81,83 @@ function compass(el){
  }
 }
 
+// Gallery and live 3D use the same viewpoints. Fit each wing separately
+// so a long stair at the near corner does not crop a distant garage, and
+// empty corners in a court plan do not shrink the rest of the house.
+export function houseCamera({outdoor:o,slabs,rooms,furniture},name,level,aspect=5/3,padX=.05,padY=.065,full=false){
+ if(!o?.wild)return
+ if(level<0&&name==='Entry'){
+  const ground=slabs.filter(s=>!s.l&&(s.material==='floor'||s.material==='garage'))
+  const [x,z]=o.entry
+  // In an inset porch, stop on the near side of the opposite building.
+  const stop=Math.min(22,...ground.filter(r=>r.x1<x+1&&r.x2>x-1&&r.z1>z+1).map(r=>r.z1-z-1))
+  return {eye:[x,5.3,z+Math.max(1.25,stop)],target:[x,6.3,z-.5],fov:aspect<1?86:62,walk:true}
+ }
+ if(level<0&&(name==='Hearth'||name==='Living')){
+  const r=rooms.find(r=>!r.l&&r.id==='great')
+  if(!r)return
+  const fire=furniture.find(f=>!f.l&&f.kind==='fireplace'&&f.x>=r.x1&&f.x<=r.x2&&f.z>=r.z1&&f.z<=r.z2)
+  const cx=(r.x1+r.x2)/2,cz=(r.z1+r.z2)/2
+  const x=fire?.x??cx,z=fire?.z??r.z1+1
+  const fromSide=Math.abs(x-cx)>Math.abs(z-cz)
+  const u=fromSide?(x<cx?r.x2-1.8:r.x1+1.8):cx+(r.x2-r.x1)*.29
+  const v=fromSide?cz+(r.z2-r.z1)*.28:(z<cz?r.z2-1.8:r.z1+1.8)
+  return {eye:[u,5.2,v],target:[.7*x+.3*cx,4.2,.7*z+.3*cz],fov:aspect<1?92:69,walk:true}
+ }
+ if(level<0&&(name==='Lawn'||name==='Dusk')){
+  const {x1,x2,z1}=o.bounds
+  const fov=34
+  const span=103+(x2-46)+.92*(-x1-8)+.7*Math.max(0,-z1-41)
+  const target=[10+.48*(x2-46)+.4*(x1+8),11.6,-19]
+  const distance=Math.max(span/aspect/(1-2*padX),40/(1-2*padY))/(2*Math.tan(fov*Math.PI/360))
+  return {eye:[target[0]+distance*.431,5.1,target[2]-distance*.902],target,fov,walk:true}
+ }
+ const dir=level>=0?({Dollhouse:[0,2.6,1],Reverse:[.16,1.7,-1],Overhead:[0,1,.001]})[name]
+  :({House:[.43,.94,-1],Roof:[.72,.68,-1],Front:[-.13,.2,1],Drive:[-.37,.16,1],Yard:[.16,.16,-1],Aerial:[-.33,1.7,1]})[name]
+ if(!dir)return
+ // Maintain a usable horizontal viewing angle on narrow phones, where
+ // backing away instead would exceed the zoom limit on long houses.
+ const normal=level>=0?20:name==='House'?23:name==='Drive'?30:25
+ const fov=Math.max(normal,Math.min(80,Math.atan(.18/aspect)*360/Math.PI))
+ const b=new T.Vector3(...dir).normalize(),right=new T.Vector3(b.z,0,-b.x).normalize(),up=new T.Vector3().crossVectors(b,right)
+ const k=Math.tan(fov*Math.PI/360),kx=k*aspect*(1-2*padX),ky=k*(1-2*padY)
+ let l=Infinity,r=-Infinity,t=-Infinity,a=Infinity,near=-Infinity,far=Infinity
+ function point(x,y,z){
+  const p=new T.Vector3(x,y,z),d=p.dot(b),h=p.dot(up),w=p.dot(right)
+  // A point at depth d leaves k*(eyeDepth-d) feet of screen space per side.
+  // Compute the tightest target and eye distance that include all the points.
+  r=Math.max(r,w+kx*d);l=Math.min(l,w-kx*d)
+  t=Math.max(t,h+ky*d);a=Math.min(a,h-ky*d)
+  near=Math.max(near,d);far=Math.min(far,d)
+ }
+ function box(s,y,h,eave=0){
+  for(const x of [s.x1-eave,s.x2+eave])for(const z of [s.z1-eave,s.z2+eave]){
+   point(x,y,z);point(x,h,z)
+  }
+ }
+ if(name==='Drive'){
+  box(o.garage,-.6,16,2.75)
+ }else{
+  for(const s of slabs){
+   if((level>=0&&s.l!==level)||(name==='Roof'&&!s.l))continue
+   const building=s.material==='floor'||s.material==='garage'
+   if(level<0&&building)box(s,s.l?10:-.6,s.l?30:20,s.l?4:2.5)
+   else box(s,s.l?10:-.6,(s.l?11.5:0)+(building?(full?12:4.5):s.l?3.7:.15))
+  }
+  for(const {x,z,X,Z,width,y,Y} of o.stairs){
+   for(const [u,v,h] of [[x,z,y],[X,Z,Y]])for(const sign of [-1,1]){
+    const d=sign*(width/2+.3)
+    point(u+(x===X?d:0),h-.6,v+(z===Z?d:0))
+    point(u+(x===X?d:0),h+3.6,v+(z===Z?d:0))
+   }
+  }
+  for(const s of o.landings)box(s,-.55,s.y+3.65)
+ }
+ const depth=Math.max(near+4,(r-l)/(2*kx),(t-a)/(2*ky))
+ const mid=right.multiplyScalar((l+r)/2).addScaledVector(up,(a+t)/2)
+ return {eye:mid.clone().addScaledVector(b,depth).toArray(),target:mid.addScaledVector(b,(near+far)/2).toArray(),fov}
+}
+
 export function viewer(el,onMove,status,firstFrame=()=>{}){
  const compact=matchMedia('(pointer: coarse)').matches
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:false,powerPreference:'high-performance'})
@@ -106,7 +183,7 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
  controls.enableDamping=false;controls.screenSpacePanning=true;controls.maxPolarAngle=Math.PI*.5;controls.minDistance=.8;controls.maxDistance=700;controls.zoomSpeed=1.3
  const sunBase=new T.Vector3()
  let active=false,lost=false,layer=-1,w=1,h=1,preset='Yard'
- let model,outdoor,overlay,opts={},stopCPU,forest,requested,skyTask
+ let model,outdoor,layoutData,overlay,opts={},stopCPU,forest,requested,skyTask
  let ticket=0,rendering=false,finished=false,pending=false,dragging=false,moving=false
  let fence=null,bufferScale=0,releaseTimer,first=true,waiting=false
  const retired=[]
@@ -144,6 +221,11 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
  function draw(){
   if(!active||lost)return
   setTime()
+  // Long houses on portrait displays can place the eye beyond the edge of
+  // the ground plane. Extend its background only, leaving the site intact.
+  const {x,y,z}=camera.position
+  const radius=Math.hypot(x-lawn.position.x,z-lawn.position.z)
+  lawn.scale.setScalar(outdoor?.wild?Math.max(1,(radius+56+Math.min(165,Math.max(0,y)))/152):1)
   renderer.render(scene,camera)
   orient(camera)
   if(first){first=false;firstFrame()}
@@ -242,7 +324,7 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
    refresh();status('Render unavailable',false)
   }
   try{
-   const {cpuRender}=await import('./tracing/cpu.js?v=5')
+   const {cpuRender}=await import('./tracing/cpu.js?v=6')
    if(!valid(t))return
    const stop=cpuRender(scene,camera,sunBase,canvas,composite,(s,b)=>report(t,s,b),()=>valid(t),fail,opts.samples)
    if(valid(t))stopCPU=stop
@@ -265,7 +347,7 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
   // If multiple inputs arrive before a paint only the previously rendered
   // model needs to keep its resources alive.
   while(retired.length>1)release(retired.pop())
-  opts=o;outdoor=data.outdoor;layer=l;model=next;scene.add(model)
+  opts=o;outdoor=data.outdoor;layoutData=data;layer=l;model=next;scene.add(model)
   surroundings();lighting(o.sun,o.elevation);setTime()
   if(first&&!waiting&&renderer.compileAsync&&gl.getExtension('KHR_parallel_shader_compile')){
    waiting=true
@@ -309,6 +391,19 @@ export function viewer(el,onMove,status,firstFrame=()=>{}){
   preset=name
   let narrow=w/h<1,span,dir,center,alt,isWalk=false
   const z=-20-(opts.projection??12),bounds=outdoor?.bounds,mirror=outdoor?.side==='left'?-1:1
+  if(outdoor?.wild){
+   const top=Math.min(.24,(h<500?57:w<=1280?122:88)/h)
+   const bottom=Math.min(.23,(h<500?66:108)/h)
+   const side=w<=800?.043:Math.max(.043,64/w)
+   const fit=houseCamera(layoutData,name,layer,camera.aspect,side,Math.max(top,bottom),opts.full)
+   if(fit){
+    camera.fov=fit.fov
+    controls.maxPolarAngle=(name==='Dusk'||name==='Lawn')?1.70:fit.walk?2.14:Math.PI*.5
+    camera.position.fromArray(fit.eye);controls.target.fromArray(fit.target)
+    camera.updateProjectionMatrix();controls.update();refresh()
+    return
+   }
+  }
   const custom=outdoor?.cameras?.[name]
   camera.fov=31
   if(custom){

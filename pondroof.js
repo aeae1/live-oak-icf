@@ -4,11 +4,15 @@ export function planes(o){
  const [dining,lounge]=o.volumes
  const j=dining.x2,e=dining.x1,front=dining.z1,back=lounge.z1
  const base=o.profile==='inset'?23.3:21.9
- const west=x=>base+o.drop*(x-j)/(38-j)
+ const peak=(a,h,rise,f)=>{
+  const ridge=a+f*(h-a)
+  return Object.assign(x=>base+rise*(x<ridge?(x-a)/(ridge-a):(h-x)/(h-ridge)),{ridge})
+ }
+ const west=['ridge','duo'].includes(o.profile)?peak(j,38+Math.min(3.5,o.eave),o.drop,.46):x=>base+o.drop*(x-j)/(38-j)
  // A short flat strip covers the stair where the two arms meet.
  const stair=()=>base
  const low=o.profile==='lantern'?23.85:o.profile==='inset'?21.55:21.7
- const east=o.profile==='wing' ? x=>22.3+o.lift*(j-x)/(j-e)
+ const east=['peak','duo'].includes(o.profile)?peak(e-2.25,j+o.eave,o.lift,.49):o.profile==='wing' ? x=>22.3+o.lift*(j-x)/(j-e)
   : (x,z)=>low+o.lift*(-4-z)/(-4-front)
  const height=(x,z)=>x>=j?west(x):z<=-4?east(x,z):base
  return {j,e,front,back,west,east,stair,height}
@@ -20,9 +24,22 @@ export function pondRoof({data,b,beam,face,panel,seam,timber,metal,iron,ivory,gl
  const north=13.8,edge=38+Math.min(3.5,o.eave),south=back-o.eave
  const wingEnd=front-Math.min(o.eave,3.8),wingSide=e-2.25
  const bay=(a,h,n)=>Array.from({length:n+1},(_,i)=>a+(h-a)*i/n)
- const line=(plane,x,z,X,Z,off,w,t,color)=>beam(x,plane(x,z)-off,z,X,plane(X,Z)-off,Z,w,t,color)
+ const splits=(plane,x,X)=>plane.ridge>Math.min(x,X)&&plane.ridge<Math.max(x,X)
+ function line(plane,x,z,X,Z,off,w,t,color){
+  if(splits(plane,x,X)){
+   const m=plane.ridge
+   line(plane,x,z,m,z,off,w,t,color);line(plane,m,z,X,Z,off,w,t,color);return
+  }
+  beam(x,plane(x,z)-off,z,X,plane(X,Z)-off,Z,w,t,color)
+ }
  const post=(x,z,h,k,w,d,c=timber)=>{if(k>h)b(x,(h+k)/2,z,w,k-h,d,c)}
  function slab(p,x,z,X,Z,across){
+  if(splits(p,x,X)){
+   slab(p,x,z,p.ridge,Z,true);slab(p,p.ridge,z,X,Z,true)
+   line(p,p.ridge,z,p.ridge,Z,.88,.56,1.07,timber)
+   line(p,p.ridge,z,p.ridge,Z,0,.29,.17,metal)
+   return
+  }
   panel([x,p(x,z),z],[X,p(X,z),z],[X,p(X,Z),Z],[x,p(x,Z),Z])
   // Eave trim is kept thin. The visible timber comes from the projecting
   // beams and the wood underside rather than an oversized fascia.
@@ -51,6 +68,8 @@ export function pondRoof({data,b,beam,face,panel,seam,timber,metal,iron,ivory,gl
  // Infill above the two roof joints. Split a crossing into two triangles
  // instead of winding a face across itself where one slope passes the other.
  function join(x,z,X,Z,p,q){
+  const ridge=[p,q].find(r=>splits(r,x,X))?.ridge
+  if(ridge!==undefined){join(x,z,ridge,z,p,q);join(ridge,z,X,Z,p,q);return}
   const h=p(x,z)-q(x,z),k=p(X,Z)-q(X,Z)
   const breaks=h*k<0?[0,h/(h-k),1]:[0,1]
   for(let i=1;i<breaks.length;i++){
@@ -74,6 +93,10 @@ export function pondRoof({data,b,beam,face,panel,seam,timber,metal,iron,ivory,gl
  // One level door header, tapered upper windows and a continuous rhythm of
  // wood uprights matching the projecting rafter tails seen from the yard.
  function facade(p,x,z,X,Z,divisions,clear=true){
+  if(splits(p,x,X)){
+   const n=Math.max(1,Math.round(divisions/2))
+   facade(p,x,z,p.ridge,z,n,clear);facade(p,p.ridge,z,X,Z,Math.max(1,divisions-n),clear);return
+  }
   const base=20.43,top=(x,z)=>p(x,z)-.34
   const pts=[[x,base,z],[X,base,Z],[X,top(X,Z),Z],[x,top(x,z),z]]
   face(pts,clear?glass:ivory)

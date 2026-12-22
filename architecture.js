@@ -1,12 +1,14 @@
-import {arrival} from './front.js?v=5'
-import {gardenStairs} from './stairs.js?v=5'
-import {ceiling,roofStudy} from './roofs.js?v=5'
+import {wildRoof} from './wildroof.js?v=6'
+import {wildGarden} from './wildgarden.js?v=6'
+import {arrival,garageFront} from './front.js?v=6'
+import {gardenStairs} from './stairs.js?v=6'
+import {ceiling,roofStudy} from './roofs.js?v=6'
 import * as T from './vendor/three.module.min.js'
 import {furnish} from './furnish.js'
 import {shadeStructure} from './shade.js?v=2'
-import {garden} from './garden.js?v=5'
+import {garden} from './garden.js?v=6'
 import {dining} from './dining.js?v=2'
-import {levelY as Y,site} from './house.js?v=5'
+import {levelY as Y,site} from './house.js?v=6'
 const v=(x,y,z)=>new T.Vector3(x,y,z),boxGeo=new T.BoxGeometry()
 const paint=new Map()
 function mat(color){
@@ -76,7 +78,7 @@ function texture(kind) {
 let maps
 export function build(data,opt,level){
  const modern=data.outdoor.modern,all=level===-1,cut=!all&&!opt.full, projection=opt.projection??12
- const pond=data.outdoor.pond
+ const pond=data.outdoor.pond,wild=data.outdoor.wild
  const yard=-20-projection, ridge=20.55
  const high=(x,z)=>{
   const dx=Math.abs(x-ridge)
@@ -93,7 +95,7 @@ export function build(data,opt,level){
  const siding=pond&&finish('wood',opt.wood==='walnut'?0x735949:0x958171,'wood')
  const ivory=opt.finish==='warm'?0xf7f0df:opt.finish==='sand'?0xe1c9a6:0xd7dad3,plaster=0xf5f0e5,iron=0x262d31,metal=finish('metal',0x485055,null,{metalness:.19,roughness:.52}),rib=0x2c3439
  const glass=finish('glass',0x86abae,null,{roughness:.13,metalness:.08,transparent:true,opacity:.225,depthWrite:false})
- const colors={ivory,plaster,stone,timber},group=new T.Group()
+ const colors={ivory,plaster,stone,timber,wood:timber,char:wild&&finish('wood',0x403f3c,'wood')},group=new T.Group()
  function mesh(g,c,x=0,y=0,z=0){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);group.add(m);return m}
  function b(x,y,z,w,h,d,c){const m=mesh(boxGeo,c,x,y,z);m.scale.set(w,h,d);return m}
  function beam(x,y,z,u,t,s,width,height,c){
@@ -143,6 +145,11 @@ export function build(data,opt,level){
   // The last course runs across the door heads to the rim of the upper deck.
   const solid=(start,stop,low,top)=>{
    block(start,stop,low,top,colors[k])
+   if(wild&&w.dir&&['wood','char'].includes(k)){
+    const pitch=k==='wood'?.82:.73
+    const col=k==='wood'?0x805335:0x232629
+    for(let a=start+.26;a<stop-.05;a+=pitch)block(a,a+.052,low,top,col,.104,w.dir*(t/2+.01))
+   }
    if(!w.cladding||stop<=start||top<=low)return
    const direction=zDir?1:-1
    if(zDir){
@@ -189,7 +196,8 @@ export function build(data,opt,level){
     // Slim offset pulls at the meeting rail leave both sight lines clear.
     if(lo===0){
      const split=u+(e-u)*Math.ceil(cols/2)/cols
-     for(let dir of [-1,1]){
+     const safeLanding=!wild||!zDir||[-2,2].every(dz=>data.slabs.some(s=>s.material==='deck'&&s.x1<=p+.45&&s.x2>=p+.45&&s.z1<=split+dz&&s.z2>=split+dz))
+     if(safeLanding)for(let dir of [-1,1]){
       let x=split+dir*.18
       block(x-.033,x+.033,2.55,4.15,iron,.34)
       for(let h of [2.61,4.04])block(Math.min(x,split),Math.max(x,split),h,h+.058,iron,.3)
@@ -287,7 +295,14 @@ export function build(data,opt,level){
   if(opt.furn){
    const table=data.furniture.find(m=>m.l===1&&m.kind==='dining')
    if(table)pendant(table.x,table.z,17.9,null,7.45,Math.abs(table.rot)===90)
+   if(wild){
+    for(const f of data.furniture.filter(f=>!f.l&&f.v!==3&&['dining','island'].includes(f.kind))){
+     const h=f.kind==='dining'?6.4:7.25
+     pendant(f.x,f.z,h,10.66-h,f.w*.64,Math.abs(f.rot)===90)
+    }
+   }else{
    pendant(9.7,-12,6.1,4.68,7.85);pendant(26,-11.5,7.2,3.6,7.7)
+   }
    if(!modern)for(let x of [4.3,8.1,11.9,15.7])b(x,10.355,yard+projection*.55,.38,.11,.38,bulb)
    const bar=data.furniture.find(m=>m.l===1&&m.kind==='counter'&&Math.abs(m.rot)===90)
    if(bar){
@@ -310,7 +325,7 @@ export function build(data,opt,level){
     b(x+.42*sign,14.64,c,.54,.12,1.12,0xbab8b2)
     for(let i of [-1,1])mesh(new T.CylinderGeometry(.175,.144,.32,10),ivory,x+.48*sign,14.86,c+i*.24)
    }
-   for(let x of [30.8,32.4]) b(x,5.96,-3.8,1.57,3.8,1.26,timber)
+   if(!wild)for(let x of [30.8,32.4]) b(x,5.96,-3.8,1.57,3.8,1.26,timber)
   }
   if(data.outdoor.sw){
    for(const z of [-18.37,-6.76,3.7,10.53]){
@@ -320,7 +335,7 @@ export function build(data,opt,level){
    b(37.94,10.21,-4,1.14,.49,32,iron)
    for(let z=-18.5;z<11;z+=4.85)b(38.63,10.36,z,.48,.14,.48,bulb)
   }
-  for(let x of pond?[-8.52,3,19.03,36.24]:[3,19.03,36.24]){
+  for(let x of wild?[2.97,19.8,37.35]:pond?[-8.52,3,19.03,36.24]:[3,19.03,36.24]){
    b(x,6.58,-20.17,.37,2.24,.33,iron)
    b(x,6.58,-20.365,.23,1.95,.1,bulb)
   }
@@ -359,6 +374,24 @@ export function build(data,opt,level){
     for(let x of [a,end])seam(x,y,z,mid,h,q)
    }
   }
+  if(wild){
+   const ctx={data,opt,hip,face,b,beam,panel,seam,timber,metal,stone,ivory,iron,rib,bulb,glass,plaster}
+   wildRoof(ctx);garageFront(ctx)
+   const [x,z]=data.outdoor.entry
+   const style=Number(opt.form)%3
+   const w=style===2?9.4:10.65,depth=style===1?6.5:4.6
+   b(x,10.01,z+depth/2,w,.43,depth,metal)
+   b(x,9.72,z+depth/2,w-.22,.16,depth-.18,timber)
+   for(let dx of [-1,1]){
+    const cx=x+dx*(w/2-.39),cz=z+depth-.48
+    if(style!==0)b(cx,4.81,cz,.69,9.64,.73,style===1?timber:iron)
+    if(style!==1)for(let j=0;j<5;j++)b(cx,4.81,z+.46+.66*j,.37,9.62,.226,timber)
+    b(x+dx*3.9,9.6,z+2,.32,.1,.37,bulb)
+   }
+   b(x,4.54,z-.39,3.6,9.08,.34,timber)
+   b(x+1.27,4.51,z-.153,.122,4.86,.16,iron)
+   b(x,-.2,z+depth*.5,w,.38,depth,stone)
+  }else{
   hip(-44,-22,-19.87,22,10.85,14.3);if(!data.outdoor.sw)hip(37,-8,66,32,10.9,14.8)
   // The street gable now ends at the north wall of the dining wing.
   // Only a low strip over the hearth remains between that wing and the hip.
@@ -409,6 +442,7 @@ export function build(data,opt,level){
   for(let x of [-3.4,9.4]){
    b(x,5.35,21.15,1.45,10.7,1.9,stone);b(x,5.8,22.14,.31,2.8,.18,iron)
    b(x,5.8,22.25,.24,2.54,.09,0xffdc98)
+  }
   }
   }
   if(modern)roofStudy({data,opt,b,beam,face,panel,seam,timber,metal,iron,ivory,stone,glass,rib})
@@ -470,6 +504,6 @@ export function build(data,opt,level){
  }
  if(all&&!modern)shadeStructure(data,opt,b,{timber,ivory,stone,iron})
  let out=batch(group)
- if(all&&!opt.solar){let ground=garden(T,{...site,garage:data.garage||site.garage,open:modern});for(let m of ground.children)m.name='Garden';out.add(ground)}
+ if(all&&!opt.solar){let ground=wild?wildGarden(T,data):garden(T,{...site,garage:data.garage||site.garage,open:modern});for(let m of ground.children)m.name='Garden';out.add(ground)}
  return out
 }

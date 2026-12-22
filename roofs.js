@@ -1,4 +1,4 @@
-import {pondRoof,planes} from './pondroof.js?v=5'
+import {pondRoof,planes} from './pondroof.js?v=6'
 // Upper-level standing-seam roofs. Coordinates are feet, including ordinates in
 // the roof sections. Repeating an x value draws a vertical clerestory step.
 const X=0.2, U=39.8, street=13.55, skin=.36

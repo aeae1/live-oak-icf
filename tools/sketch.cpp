@@ -71,7 +71,8 @@ int main(int argc,char**argv){
   }
  }
  if(mode=="front"){center={10,12.7,13};eye=center+V{-55,31,180};span=126;}
- bool pond=argc>=12&&atoi(argv[7])==3;
+ bool wild=argc>=19&&atoi(argv[7])==4;
+ bool pond=argc>=12&&atoi(argv[7])>=3;
  bool dusk=pond&&mode=="rear";
  float east=pond?atof(argv[8]):0, joint=pond?atof(argv[9]):0;
  float dining=pond?atof(argv[10]):0, lounge=pond?atof(argv[11]):0;
@@ -97,15 +98,21 @@ int main(int argc,char**argv){
    span=max(93.f,85.f+max(0.f,hi-50)*.65f+max(0.f,-z-40)*.54f+max(0.f,2-lo)*.45f);
   }
  }
- Camera cam(eye,center,W,H,W*sqrtf(dot(eye-center,eye-center))/span);
- V light=norm({.78f,.99f,mode=="front"?.65f:-.65f}); Camera sun(center+light*170,center,S,S,S/(argc>=8&&atoi(argv[7])>=2?175.f:99.f),true);
+ if(wild){
+  eye={strtof(argv[12],nullptr),strtof(argv[13],nullptr),strtof(argv[14],nullptr)};
+  center={strtof(argv[15],nullptr),strtof(argv[16],nullptr),strtof(argv[17],nullptr)};
+  span=2.f*(float(W)/H)*tanf(strtof(argv[18],nullptr)*M_PI/360.f)*sqrtf(dot(eye-center,eye-center));
+ }
+ const float distance=sqrtf(dot(eye-center,eye-center));
+ Camera cam(eye,center,W,H,W*distance/span);
+ V light=norm({.78f,.99f,mode=="front"?.65f:-.65f}); Camera sun(center+light*170,center,S,S,S/(wild?max(164.f,span*1.24f):argc>=8&&atoi(argv[7])>=2?175.f:99.f),true);
  // The low rear camera intersects the large triangles of the lawn.
  // Seed its visible plane analytically, so near clipping leaves no gaps.
  if(dusk){
   faces.push_back({{0,1,0},{.17,.32,.14},0});
   for(int y=0;y<H;y++){
    float iz=-(cam.f.y+cam.u.y*((y-cam.h)/cam.zoom))/(eye.y+.55f);
-   if(iz>1.f/129)fill_n(&pix[y*W],W,Pix{iz,0});
+   if(iz>1.f/(wild?distance+61.f:129.f))fill_n(&pix[y*W],W,Pix{iz,0});
   }
  }
  Tri t;
@@ -196,10 +203,11 @@ int main(int argc,char**argv){
    float gray=dot(color,{.30,.55,.15});
    color=mix(color,{gray,gray,gray},.205f);
    if(dusk){
-    color=mix(color,{.46,.56,.69},.16f*sat((z-100)/55));
+    color=mix(color,{.46,.56,.69},.16f*sat((z-(wild?distance+19.f:100.f))/55));
     if(P.y<-.52f)edge*=.04f;
    }else{
-    color=mix(color,{.95,.95,.91},.052f+.36f*sat((z-92)/55));
+    float haze=wild?.047f+.145f*sat(.5f+(z-distance)/151.f):.052f+.36f*sat((z-92)/55);
+    color=mix(color,{.95,.95,.91},haze);
     if(P.y<-.5f){edge*=.13f;color=mix(color,{.94,.935,.87},.42f);}
    }
    color=mix(color,{.105,.137,.153},edge*.74f);

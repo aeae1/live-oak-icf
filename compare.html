@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f8f3">
+<title>Compare plans · Live Oak House</title>
+<link rel="stylesheet" href="research.css?v=6">
+<style>
+h1{font-size:clamp(2.2rem,5.3vw,4.9rem);margin:0 0 10px}
+nav .brand{margin-right:auto}
+.start{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:35px auto 18px}
+.line{flex-wrap:wrap;gap:10px;padding-bottom:18px}
+.line button{border:1px solid var(--rule);padding:8px 14px;border-radius:50px}
+.line button[aria-pressed=true]{background:var(--pine);color:white}
+#views{display:flex;gap:6px;flex-wrap:wrap}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+section{background:var(--white);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+section select{width:100%;padding:15px;font-size:1.12rem;font-weight:600;background-color:#edf1e9}
+summary,small,.key,.by{font-size:.86rem;color:var(--muted)}
+img,.map{width:100%;height:auto;display:block}
+section .map{background:#faf9f1;border-block:1px solid var(--rule);stroke:none;fill:var(--green)}
+.metrics,.why,.actions{padding:12px 16px}
+.by{display:flex;justify-content:space-between;border-bottom:1px solid #e7eae2;padding:6px 0;font-variant-numeric:tabular-nums}
+.by b{color:var(--ink)}
+.why p{font-size:.95rem;margin:0 0 10px}
+.actions{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.9rem;font-weight:600;color:var(--green)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 0 15px}
+.key span::before{content:'';background:var(--fill);display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.explain{padding:20px 0 44px;font-size:.9rem;color:var(--muted);max-width:87ch}
+@media(max-width:950px){#cards{gap:7px}.metrics,.why,.actions{padding:9px}.by{flex-direction:column}.by b{font-weight:550}section select{font-size:1rem;padding:10px 7px}}
+@media(max-width:710px){
+ #cards{grid-template-columns:repeat(3,minmax(74vw,1fr));overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);scroll-padding-inline:var(--pad)}
+ section{scroll-snap-align:start}.by{flex-direction:row}nav .brand{display:none!important}.start{margin:22px auto 12px}.line button{font-size:.8rem;padding:7px 9px}.key{font-size:.76rem}.why p{font-size:.88rem}
+}
+</style>
+</head>
+<body>
+<header><nav class="wrap"><a class="brand" href="./?v=6&amp;view=Ideas">Live Oak House</a><a class="back" href="./?v=6&amp;view=Ideas">‹ Study gallery</a><a class="back" href="research.html?v=6">Research guide ↗</a></nav></header>
+<main class="wrap">
+<div class="start"><div><h1>Compare the plans</h1><p>Pick three numbers. The footprint drawings share one scale, with the street at the bottom.</p></div></div>
+<div class="line"><div id="views"></div><button id="saved">Use favorites</button></div>
+<div class="key"><span style="--fill:#e6d9c3">Living &amp; circulation</span><span style="--fill:#92b2a1">Primary wing</span><span style="--fill:#c1c9c9">Garage</span><span style="--fill:#d7e5c4">Court</span><span style="--fill:#c56f49">Upper deck</span></div>
+<div id="cards"></div>
+<p class="explain">Gross area includes both floors and the internal stair opening. The 936 ft² garage, decks and courts are separate. Ground dimensions include the garage and exclude outdoor areas. The outside wall length follows the main floor and garage perimeter, including courtyard walls and window openings. It helps compare the amount of exterior construction, but roof joints, glazing and spans matter too. The perspective views are individually framed.</p>
+</main>
+<script type="module">
+import {studies} from './studies.js?v=6'
+import {families,wildForms} from './wild.js?v=6'
+import {layout} from './house.js?v=6'
+const all=studies.filter(s=>s.wild),$=id=>document.getElementById(id)
+const params=new URLSearchParams(location.search),valid=x=>all.some(s=>s.id===x)
+const ids=(params.get('ids')||'').split(',').filter(valid).slice(0,3)
+function complete(){for(const id of ['113','116','125','119','134'])if(ids.length<3&&!ids.includes(id))ids.push(id)}
+complete()
+const views={roof:'House',main:'Main',yard:'Dusk',front:'Front',upper:'Upper'}
+let view=Object.hasOwn(views,params.get('side'))?params.get('side'):'roof'
+let fav=[]
+try{fav=JSON.parse(localStorage.getItem('live-oak-hearts-v2')||'[]').filter(valid)}catch{}
+$('saved').hidden=!fav.length
+$('saved').onclick=()=>{ids.splice(0,3,...fav.slice(0,3));complete();draw()}
+function draw(){
+ const link=new URL(location.href)
+ link.searchParams.set('ids',ids.join(','));link.searchParams.set('side',view)
+ history.replaceState(null,'',link)
+ $('views').innerHTML=Object.entries(views).map(([k,n])=>`<button data-angle="${k}" aria-pressed="${view===k}">${n}</button>`).join('')
+ $('cards').innerHTML=ids.map(card).join('')
+ for(const select of document.querySelectorAll('select'))select.onchange=()=>{ids[+select.dataset.col]=select.value;const left=$('cards').scrollLeft;draw();$('cards').scrollLeft=left}
+}
+$('views').onclick=e=>{if(e.target.dataset.angle){view=e.target.dataset.angle;draw()}}
+function card(id,col){
+ const s=all.find(s=>s.id===id),f=wildForms[id],data=layout(s.options)
+ const {outdoor:o,garage:g,walls,slabs}=data
+ const ground=[...o.wings,g],width=38-g.x1
+ const south=Math.min(...ground.map(p=>p.z1)),north=Math.max(...ground.map(p=>p.z2))
+ const rect=(r,c)=>`<rect x="${r.x1}" y="${r.z1}" width="${r.x2-r.x1}" height="${r.z2-r.z1}" fill="${c}" stroke="#f8f8f3" stroke-width=".5"/>`
+ const length=walls.filter(w=>!w.l&&w.dir).reduce((t,w)=>t+w.b-w.a,0)
+ const [door,z]=o.entry
+ const labels=['House area','Main floor','Upper floor','Upper deck','Ground width × depth','Outside wall length']
+ const ft=n=>n.toLocaleString('en-US')+' ft²'
+ const nums=[ft(o.grossArea),ft(o.mainArea),ft(o.upperArea),ft(o.deckArea),width+' × '+(north-south)+' ft',length+' ft']
+ return `<section>
+  <select aria-label="Design ${col+1}" data-col="${col}">${all.map(v=>`<option value="${v.id}" ${v.id===id?'selected':''}>#${v.id} · ${families[wildForms[v.id].family]}</option>`).join('')}</select>
+  <img src="previews/${view}/${id}.webp" alt="Study ${id}, ${views[view]}" width="840" height="504">
+  <svg class="map" viewBox="-108 -45 173 103" role="img" aria-label="Diagram of study ${id}, ${width} feet across">
+   ${o.wings.map(r=>rect(r,r.role==='suite'?'#92b2a1':'#e6d9c3')).join('')}
+   ${rect(g,'#c1c9c9')}
+   ${slabs.filter(r=>r.material==='court').map(r=>rect(r,'#d7e5c4')).join('')}
+   ${slabs.filter(r=>r.material==='deck').map(r=>rect(r,'#c56f49')).join('')}
+   <path d="M${door} ${z+.8}l-2 4h4Z"/>
+   <path d="M-101 49h20m-20 -2v4m20 -4v4" fill="none" stroke="#254c40" stroke-width=".8"/>
+   <text x="-91" y="45" text-anchor="middle" font-size="5">20 ft</text>
+   <path d="M54 53l-2-8 2 1 2-1Z"/><text x="54" y="43" font-size="5" text-anchor="middle">N</text>
+  </svg>
+  <div class="metrics">${labels.map((l,i)=>`<div class="by"><span>${l}</span><b>${nums[i]}</b></div>`).join('')}</div>
+  <div class="actions"><a href="./?v=6&idea=${id}&view=House">3D model</a><a href="./?v=6&idea=${id}&view=Main">Plan</a><a href="research.html?v=6&idea=${id}">Sources ↗</a></div>
+  <div class="why"><p>${f.idea}</p><p>${f.cost}</p></div>
+ </section>`
+}
+draw()
+</script>
+</body>
+</html>

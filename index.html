@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Live Oak House · ICF design studio</title>
 <meta name="theme-color" content="#f8f8f4">
-<link rel="stylesheet" href="style.css?v=5">
-<link rel="stylesheet" href="gallery.css?v=5">
-<link rel="stylesheet" href="compass.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="gallery.css?v=6">
+<link rel="stylesheet" href="compass.css?v=6">
 </head>
 <body>
 <header>
@@ -16,15 +16,15 @@
 </header>
 <section id="gallery" hidden aria-label="Design gallery">
  <div class="galleryTop">
-  <div class="shelf"><div><h2 id="seriesTitle">House studies</h2><p id="seriesIntro">North front · South yard · Tap a study to explore in 3D.</p></div>
-   <div class="switch dark" id="angle"><button class="active" data-angle="yard">Dusk</button><button data-angle="roof">Roof</button><button data-angle="front">Front</button><button data-angle="upper">Upstairs</button></div>
+  <div class="shelf"><div><div class="galleryHead"><h2 id="seriesTitle">House studies</h2><a class="studyLink" href="compare.html?v=6">Compare</a><a class="studyLink" href="research.html?v=6">Research ↗</a></div><p id="seriesIntro">North front · South yard · Tap a study to explore in 3D.</p></div>
+   <div class="switch dark" id="angle"><button class="active" data-angle="roof">House</button><button data-angle="main">Main</button><button data-angle="yard">Dusk</button><button data-angle="front">Front</button><button data-angle="upper">Upstairs</button></div>
   </div>
   <div class="filters"><div id="filterRow"></div>
    <div class="picks"><button class="border" id="shortlist"><i data-i="heart"></i>Favorites <span id="favCount">0</span></button><button id="sendList" class="action">Copy favorites</button></div>
   </div>
  </div>
  <div id="cards"></div>
- <div id="empty" hidden><h3>No matching studies</h3><p>Tap a heart on a study to add it to your favorites.</p><button id="showAll" class="border">Show all 113</button></div>
+ <div id="empty" hidden><h3>No matching studies</h3><p>Tap a heart on a study to add it to your favorites.</p><button id="showAll" class="border">Show all 137</button></div>
 </section>
 <main id="stage">
  <div id="scene" class="view"></div>
@@ -45,10 +45,10 @@
  <div id="bottom"><div id="cameras" class="floating switch"></div><div id="guide">Drag to orbit <em>·</em> Scroll to zoom <em>·</em> Right-drag to pan</div></div>
  <div id="loading"><img id="poster" hidden alt=""><div></div><span>Opening 3D model…</span></div>
 </main>
-<footer><div><i data-i="area"></i><strong id="gross">4,478 ft²</strong> <span>Gross house area</span></div><div class="meta">Main 3,140 <em>·</em> Upper <span id="upperArea">1,338</span> <em>·</em> Garage 936 <em>·</em> Deck <span id="deckarea">600</span> ft²</div><div class="stamp">Schematic design <em>·</em> <span id="rev">Rev 05</span></div></footer>
+<footer><div><i data-i="area"></i><strong id="gross">4,040 ft²</strong> <span>Gross house area</span></div><div class="meta">Main <span id="mainArea">2,702</span> <em>·</em> Upper <span id="upperArea">1,338</span> <em>·</em> Garage 936 <em>·</em> Deck <span id="deckarea">600</span> ft²</div><div class="stamp">Schematic design <em>·</em> <span id="rev">Rev 06</span></div></footer>
 <div id="gfoot" hidden><span id="tally"></span><span>Favorites stay in this browser</span></div>
 <aside id="panel" hidden><div class="panelHead"><h2 id="ptitle"></h2><button id="close" aria-label="Close"><i data-i="close"></i></button></div><div id="content"></div></aside>
 <div id="toast" hidden role="status"></div>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

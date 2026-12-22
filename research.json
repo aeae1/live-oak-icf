@@ -1,0 +1,706 @@
+[
+  {
+    "name": "Far Pond",
+    "architect": "Bates Masi + Architects",
+    "location": "Southampton, NY",
+    "url": "https://www.archdaily.com/503273/far-pond-bates-masi-architects",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/503273/far-pond-bates-masi-architects/53682d06c07a80b5c500001d-far-pond-bates-masi-architects-floor-plan",
+    "tag": "Edge",
+    "move": "The elevated deck turns at the dining room. The older timber frame remains legible alongside the added volume.",
+    "apply": "Keep the long west lounge glass, place a table in the projecting corner, then compare the broad stair with a stair off to the side.",
+    "ids": [
+      113,
+      118,
+      129
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "Camp Frio Retreat",
+    "architect": "Tim Cuppett Architects",
+    "location": "Leakey, TX",
+    "url": "https://www.archdaily.com/927192/camp-frio-retreat-tim-cuppett-architects",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/927192/camp-frio-retreat-tim-cuppett-architects/5db2e6a53312fdea7a00020e-camp-frio-retreat-tim-cuppett-architects-floor-plans",
+    "tag": "Link",
+    "move": "Sliding doors at each end let the dining room become an open breezeway. Screen porches wrap the smaller living spaces.",
+    "apply": "Put the everyday table between the entry garden and the lower patio. Keep the upstairs table at the glass corner for smaller gatherings.",
+    "ids": [
+      114,
+      122,
+      130
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "Laman Residence",
+    "architect": "A Gruppo Architects",
+    "location": "San Marcos, TX",
+    "url": "https://www.archdaily.com/790446/laman-residence-a-gruppo-architects",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/790446/laman-residence-a-gruppo-architects/5773993de58ece9af300012b-laman-residence-a-gruppo-architects-floor-plan",
+    "tag": "Court",
+    "move": "A gallery hall frames garden views among live oaks and cedar elms. The primary suite has its own quiet garden.",
+    "apply": "Give the main bedroom a small walled court away from the balcony stair, so the bedroom can stay open to greenery during a party.",
+    "ids": [
+      113,
+      119,
+      121
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "Arpdale Residence",
+    "architect": "co(X)ist Studio",
+    "location": "Austin, TX",
+    "url": "https://www.archdaily.com/900640/arpdale-residence-co-x-ist-studio",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/900640/arpdale-residence-co-x-ist-studio/5b7db483f197cc22fe000096-arpdale-residence-co-x-ist-studio-floor-plan-level-1",
+    "tag": "Court",
+    "move": "The upper story sits to one side of a U-shaped plan. The indoor stair looks into the private courtyard as you come down.",
+    "apply": "Turn the stair landing toward a planted court. Pull the upper lounge back from the street so the sloping roof appears first from the yard.",
+    "ids": [
+      115,
+      127,
+      135
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "River Ranch",
+    "architect": "Jobe Corral Architects",
+    "location": "Blanco, TX",
+    "url": "https://jobecorral.com/portfolio/river-ranch/",
+    "plan": false,
+    "tag": "Edge",
+    "move": "Rammed earth shelters the outer edge of a courtyard. Steel trellises and vertical wood screens filter light at the glass.",
+    "apply": "Use a stone finish on the street-facing ICF wall and try sliding timber screens beside the west guest room. Keep the southwest dining corner clear.",
+    "ids": [
+      115,
+      125,
+      131
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "Ski Slope Residence",
+    "architect": "LaRue Architects",
+    "location": "Austin, TX",
+    "url": "https://www.archdaily.com/960294/ski-slope-residence-larue-architects",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/960294/ski-slope-residence-larue-architects/607b2252ebb5fc2c4a54aba2-ski-slope-residence-larue-architects-plan",
+    "tag": "Link",
+    "move": "A roofed outdoor living room connects a guest suite to the long arm of an L-shaped house. The primary rooms occupy the opposite end.",
+    "apply": "Place a small guest cabin across a covered sitting area. Keep the everyday route from garage to pantry fully indoors.",
+    "ids": [
+      118,
+      126
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "Hill Country House",
+    "architect": "Miró Rivera Architects",
+    "location": "Wimberley, TX",
+    "url": "https://www.archdaily.com/898418/hill-country-house-miro-rivera-architects",
+    "plan": false,
+    "tag": "Cabin",
+    "move": "A gallery links a sequence of gabled rooms, with sleeping and gathering at opposite ends. Cypress marks the outdoor rooms.",
+    "apply": "Try a low gable over the quiet wing and line a deep screen porch in cypress. Keep the paired shed roofs above the balcony.",
+    "ids": [
+      113,
+      120,
+      129
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "Tower House",
+    "architect": "Andersson Wise Architects",
+    "location": "Lake Travis, TX",
+    "url": "https://www.archdaily.com/83133/tower-house-andersson-wise-architects",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/83133/tower-house-andersson-wise-architects/5012be6228ba0d147d000810-tower-house-andersson-wise-architects-plan",
+    "tag": "Section",
+    "move": "A separate tower stacks two bedrooms below a roofed third-floor terrace beside a small limestone cabin.",
+    "apply": "Borrow the small footprint at two stories. Stack a reading room above the study and connect it to the west deck at treetop height.",
+    "ids": [
+      117,
+      125
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "Switchback House",
+    "architect": "Matt Fajkus Architecture",
+    "location": "Austin, TX",
+    "url": "https://www.mfarchitecture.com/work-switchback-house",
+    "plan": false,
+    "tag": "Section",
+    "move": "A skylight marks the seam where the lower ceiling rises toward the upper story. Light reaches the stair at the center of the plan.",
+    "apply": "Place a narrow rooflight over the indoor stair where the lounge roof meets the entry wing. Use the landing as a small library.",
+    "ids": [
+      114,
+      118,
+      123
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "City Park Residence",
+    "architect": "Alterstudio Architecture",
+    "location": "Austin, TX",
+    "url": "https://alterstudio.net/work/city-park-residence",
+    "plan": false,
+    "tag": "Arrival",
+    "move": "A bridge slips between existing oaks on the approach. A transparent link joins two wings around an upper court.",
+    "apply": "Start a separate footpath west of the garage apron. Let it cross a planted hollow and end at a glazed entry with a glimpse of the yard.",
+    "ids": [
+      121,
+      126,
+      134
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "Paramount Residence",
+    "architect": "A Parallel Architecture",
+    "location": "Austin, TX",
+    "url": "https://www.archdaily.com/509249/paramount-residence-a-parallel-architecture",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/509249/paramount-residence-a-parallel-architecture/537e9a10c07a80212100025e-paramount-residence-a-parallel-architecture-first-floor-plan",
+    "tag": "Edge",
+    "move": "The roof deck uses built-in planters for privacy and a separate outdoor stair down to the yard. A porch shelters the west glass below.",
+    "apply": "Group planters at the north end of the west return by the bedrooms, keeping the balcony corner open. Land the stair beside the shaded patio.",
+    "ids": [
+      117,
+      129,
+      133
+    ],
+    "group": "Texas"
+  },
+  {
+    "name": "Staggered Cabin",
+    "architect": "Mork-Ulnes Architects",
+    "location": "South Lake Tahoe, California",
+    "url": "https://www.morkulnes.com/project/staggered-cabins",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/1039752/staggered-cabin-mork-ulnes-architects/69ba99356e66790001efd93c-staggered-cabin-mork-ulnes-architects-floor-plan",
+    "move": "Shed roofs step down the slope. Small courts form between the cedar walls, and the living room opens to two sides.",
+    "apply": "Slide the primary suite north and the kitchen south to make a private reading garden and a separate breakfast court.",
+    "tag": "Court",
+    "ids": [
+      115,
+      121,
+      131
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Linear Cabin",
+    "architect": "Johnsen Schmaling Architects",
+    "location": "Alma Lake, Wisconsin",
+    "url": "https://www.johnsenschmaling.com/projects/linear-cabin",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/798987/linear-cabin-johnsen-schmaling-architects/582110c3e58ecef0570000a3-linear-cabin-johnsen-schmaling-architects-floor-plan",
+    "move": "One thin roof spans three solid blocks. The two gaps become an open car shelter and a glass room with a stove.",
+    "apply": "Leave a covered breezeway beside the northeast garage and give the living room a clear line of sight across the house to the woods.",
+    "tag": "Link",
+    "ids": [
+      114,
+      122,
+      130
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Hilltop House",
+    "architect": "Woven Architecture and Design",
+    "location": "Gulf Islands, British Columbia",
+    "url": "https://www.archdaily.com/1042330/hilltop-house-w-o-v-e-n-architecture-and-design",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/1042330/hilltop-house-w-o-v-e-n-architecture-and-design/6a2967f0ba074e0001cda4d2-hilltop-house-w-o-v-e-n-architecture-and-design-floor-plan",
+    "move": "A breezeway leads into an L-shaped court around a rocky knoll. The full wall of glass comes into view only after the front door.",
+    "apply": "Turn the front walk once around a low limestone wall. Let the first long view from the door be the clearing beyond the living room.",
+    "tag": "Arrival",
+    "ids": [
+      123,
+      128,
+      131
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Snake River Cabin",
+    "architect": "McLean Quinlan",
+    "location": "Jackson Hole, Wyoming",
+    "url": "https://mcleanquinlan.com/works/snake-river-cabin",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/961082/snake-river-cabin-mclean-quinlan/60907c65f91c817d0c00006b-snake-river-cabin-mclean-quinlan-ground-floor-plan",
+    "move": "A Douglas fir frame surrounds the glazed living room. A taller black timber wing tucks a library and guest rooms under its eaves.",
+    "apply": "Try a dark gable over the north guest rooms and a lower timber ceiling that continues outside over the balcony doors.",
+    "tag": "Cabin",
+    "ids": [
+      113,
+      115,
+      117
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Chalet Pic-Bois",
+    "architect": "Ravi Handa Architect",
+    "location": "Lac-Brome, Québec",
+    "url": "https://www.archdaily.com/970788/chalet-pic-bois-ravi-handa-architect",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/970788/chalet-pic-bois-ravi-handa-architect/6177205405f4473a90b7211d-chalet-pic-bois-ravi-handa-architect-first-floor-plan",
+    "move": "A small entry opens into a two-story gathering room. High windows frame individual trees from the mezzanine.",
+    "apply": "Give the stair landing a reading bench and aim its tall window at one oak across the clearing. Keep the entry ceiling low.",
+    "tag": "Section",
+    "ids": [
+      120,
+      125,
+      132
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Trout Lake House",
+    "architect": "Olson Kundig",
+    "location": "Trout Lake, Washington",
+    "url": "https://www.archdaily.com/892042/trout-lake-house-olson-kundig",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/892042/trout-lake-house-olson-kundig/5ac6c321f197cca45f000925-trout-lake-house-olson-kundig-ground-floor-plan",
+    "move": "A T-shaped roof brings the house, shop and carport together around a covered court. A separate studio has its own guest patio.",
+    "apply": "Give the garage a workshop door facing a shaded work court. Connect that court to the mudroom and keep tools off the dining terrace.",
+    "tag": "Court",
+    "ids": [
+      116,
+      124,
+      136
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Cabin at Longbranch",
+    "architect": "Olson Kundig",
+    "location": "Longbranch, Washington",
+    "url": "https://www.archdaily.com/875405/cabin-at-longbranch-olson-kundig",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/875405/cabin-at-longbranch-olson-kundig/5960371db22e38e3c20000f6-cabin-at-longbranch-olson-kundig-main-level-floor-plan-2014",
+    "move": "Wood platforms first connected three small pavilions. A later roof united them, with exposed beams and paired slender columns.",
+    "apply": "Carry one wood soffit across the ground-floor patio and line the posts up with the upstairs glass, leaving clear bays for dining and lounging.",
+    "tag": "Edge",
+    "ids": [
+      117,
+      129,
+      133
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Independence Pass Residence",
+    "architect": "Bohlin Cywinski Jackson",
+    "location": "Aspen, Colorado",
+    "url": "https://bcj.com/projects/residential/independence-pass-residence/",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/788756/independence-pass-residence-bohlin-cywinski-jackson/5750d9bee58eceff09000240-independence-pass-residence-bohlin-cywinski-jackson-plan-1",
+    "move": "A black cedar wall leads from the north entry into a tall stair hall. The stair climbs to a glass living room and deck.",
+    "apply": "Run a cedar wall past the mudroom door and up the stair. End it at a bright landing with a direct route to the kitchenette and west deck.",
+    "tag": "Arrival",
+    "ids": [
+      128,
+      133
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Y Cabin",
+    "architect": "Oslotre Architects",
+    "location": "Ringerike, Norway",
+    "url": "https://oslotre.no/project/cottage-vikerfjell/",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/978757/y-cabin-oslotre/6234ca6b24a2830169ea7b2d-y-cabin-oslotre-ground-floor-plan",
+    "move": "A fireplace marks the branch point between bedrooms, dining and a kitchen shared with the living room. All three wings see it.",
+    "apply": "Use a stone hearth where three rectangular wings meet. Turn the dining table toward one patch of woods and the sofa toward another.",
+    "tag": "Cabin",
+    "ids": [
+      120,
+      124,
+      136
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Residence of Daisen",
+    "architect": "Keisuke Kawaguchi + K2-Design",
+    "location": "Yonago, Japan",
+    "url": "https://www.archdaily.com/386580/residence-of-daisen-keisuke-kawaguchi-k2-design",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/386580/residence-of-daisen-keisuke-kawaguchi-k2-design/51b74ef6b3fc4b354600005d-residence-of-daisen-keisuke-kawaguchi-k2-design-plan",
+    "move": "Short passages connect rooms set in gaps among cherry and pine trees. Each roof pitches to catch light between branches.",
+    "apply": "Offset a quiet bedroom wing across a short windowed hall. Frame the trees at the edge of the clearing and give the bedroom its own low roof.",
+    "tag": "Link",
+    "ids": [
+      113,
+      126,
+      134
+    ],
+    "group": "Cabins"
+  },
+  {
+    "name": "Beach House",
+    "architect": "Clare Cousins",
+    "location": "Mornington, Australia",
+    "url": "https://www.archdaily.com/404943/beach-house-clare-cousins",
+    "plan": true,
+    "move": "A translucent entrance joins the old house to a small timber retreat. At night the light inside marks the front door.",
+    "apply": "Set a low, glowing entry between the garage wing and the great room so guests see the front door first.",
+    "tag": "Arrival",
+    "planUrl": "https://www.archdaily.com/404943/beach-house-clare-cousins/51eb7b4fe8e44eff9f000056-beach-house-clare-cousins-first-floor-plan",
+    "ids": [
+      113,
+      122,
+      126
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Bush House",
+    "architect": "Archterra Architects",
+    "location": "Margaret River, Australia",
+    "url": "https://www.archdaily.com/780377/bush-house-archterra-architects",
+    "plan": true,
+    "move": "A rammed-earth wall divides sleeping from living, then extends outside to guide the walk from parking.",
+    "apply": "Continue the primary suite’s limestone wall past the north porch. Let it screen the garage doors from the entry walk.",
+    "tag": "Cabin",
+    "planUrl": "https://www.archdaily.com/780377/bush-house-archterra-architects/5698313fe58ecef7550000a0-bush-house-archterra-architects-croquis-floor-plan",
+    "ids": [
+      115,
+      123,
+      133
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Edgars Creek House",
+    "architect": "Breathe Architecture",
+    "location": "Coburg, Australia",
+    "url": "https://www.archdaily.com/995423/edgars-creek-house-breathe-architecture",
+    "plan": true,
+    "move": "An open walkway behind a timber sun screen ties three pavilions together around a court. Even bathing gets its own pavilion.",
+    "apply": "Give the primary bath a small walled garden. Run a shaded gallery along the garden to reach the bedroom.",
+    "tag": "Link",
+    "planUrl": "https://www.archdaily.com/995423/edgars-creek-house-breathe-architecture/63d00c7e76434a6dbb162308-edgars-creek-house-breathe-architecture-plan-ground-floor",
+    "ids": [
+      113,
+      118,
+      119
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Hover House",
+    "architect": "Bower Architecture",
+    "location": "Mount Martha, Australia",
+    "url": "https://www.archdaily.com/523346/hover-house-bower-architecture",
+    "plan": true,
+    "move": "The entrance and living room face an inner garden. Concealed sliders let either bedroom wing close independently.",
+    "apply": "Give guests a short hall with a pocket door beyond the lounge so late nights on the balcony needn’t wake them.",
+    "tag": "Court",
+    "planUrl": "https://www.archdaily.com/523346/hover-house-bower-architecture/53b4d4a5c07a80377200008d-hover-house-bower-architecture-floor-plan",
+    "ids": [
+      119,
+      127
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "3V House",
+    "architect": "studio mk27",
+    "location": "São Paulo, Brazil",
+    "url": "https://www.archdaily.com/934789/3v-house-studio-mk27",
+    "plan": true,
+    "move": "One solid block holds the kitchen, pantry, toilet and stair hall. Glass doors on opposite sides of the living room slide away to connect two gardens.",
+    "apply": "Cluster the pantry, powder room and stair against the garage. Keep a sightline from the breakfast garden across the living room to the oaks.",
+    "tag": "Link",
+    "planUrl": "https://www.archdaily.com/934789/3v-house-studio-mk27/5e5d24b66ee67e0f01000a4e-3v-house-studio-mk27-first-floor-plan",
+    "ids": [
+      116,
+      117,
+      125
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Mata House",
+    "architect": "Estúdio Mariana Vilela + Atelier Daniel Florez",
+    "location": "Praia de Pipa, Brazil",
+    "url": "https://www.archdaily.com/1019923/mata-house-estudio-mariana-vilela-plus-atelier-daniel-florez",
+    "plan": true,
+    "move": "Guests sleep downstairs around a tree court. The main living rooms and primary bedroom open onto balconies among the branches.",
+    "apply": "Try an upstairs great room beside the wraparound deck. Keep the primary suite downstairs and compare the extra trips up from the garage.",
+    "tag": "Section",
+    "planUrl": "https://www.archdaily.com/1019923/mata-house-estudio-mariana-vilela-plus-atelier-daniel-florez/66b556e82e7de43b1c957d98-mata-house-estudio-mariana-vilela-plus-atelier-daniel-florez-plan-1st-floor",
+    "ids": [
+      115,
+      128,
+      136
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "House with Forest Windows",
+    "architect": "Yosuke Tomiya Architectural Design",
+    "location": "Sapporo, Japan",
+    "url": "https://www.archdaily.com/1186270/house-with-forest-windows-yosuke-tomiya-architectural-design",
+    "plan": true,
+    "move": "Split levels and a deep window seat frame different parts of the same woods as you move through the house.",
+    "apply": "Frame oak trunks from a low reading seat, branches at the stair landing and sky through the high glass over the lounge.",
+    "tag": "Section",
+    "planUrl": "https://www.archdaily.com/1186270/house-with-forest-windows-yosuke-tomiya-architectural-design/6ac0055427ac8d0189cbb499-house-with-forest-windows-yosuke-tomiya-architectural-design-plan-ground-floor",
+    "ids": [
+      116,
+      124,
+      132
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Tsuchiyama House",
+    "architect": "Hearth Architects",
+    "location": "Japan",
+    "url": "https://www.archdaily.com/978800/tsuchiyama-house-hearth-architects",
+    "plan": true,
+    "move": "A cross-shaped plan gives a small house four distinct faces on a site with no obvious front or back.",
+    "apply": "Use the four inside corners for a north entry, breakfast garden, private bath court and southwest gathering terrace.",
+    "tag": "Court",
+    "planUrl": "https://www.archdaily.com/978800/tsuchiyama-house-hearth-architects/62384fb39d5a91016614eda3-tsuchiyama-house-hearth-architects-plan-ground-floor",
+    "ids": [
+      116,
+      124,
+      132
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "en House",
+    "architect": "Shohei Ota / ノarchitects",
+    "location": "Fukuoka, Japan",
+    "url": "https://www.archdaily.com/942803/en-house-shohei-ota-falsearchitects",
+    "plan": true,
+    "move": "The kitchen, dining and living spaces sit between two deep edges. One faces the street and morning light, the other the woods at sunset.",
+    "apply": "Put a breakfast bench facing east near the kitchen. Deepen the west end of the balcony for a shaded evening seat.",
+    "tag": "Edge",
+    "planUrl": "https://www.archdaily.com/942803/en-house-shohei-ota-falsearchitects/5efc8258b3576595b8000327-en-house-shohei-ota-falsearchitects-plan",
+    "ids": [
+      121,
+      125,
+      129
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Pátio House",
+    "architect": "PROMONTORIO",
+    "location": "Grândola, Portugal",
+    "url": "https://www.archdaily.com/889882/patio-house-promontorio",
+    "plan": true,
+    "move": "Bedrooms and service rooms form solid blocks. The spaces between them become living, dining and study areas looking across a glazed patio.",
+    "apply": "Place the pantry and primary bath on opposite sides of a small court. Align the dining table with a diagonal view through it to the woods.",
+    "tag": "Court",
+    "planUrl": "https://www.archdaily.com/889882/patio-house-promontorio/5a96c1dbf197cc8683000004-patio-house-promontorio-ground-floor-plan",
+    "ids": [
+      119,
+      127,
+      135
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Cabins in the Woods",
+    "architect": "WOHA by Antonio Maciá",
+    "location": "Elche, Spain",
+    "url": "https://www.archdaily.com/892352/cabins-in-the-woods-antonio-macia-mateu-plus-woha-arquitectura",
+    "plan": true,
+    "move": "Two small rooms perch above an open floor like cabins. A bridge runs alongside the tall dining space and looks into the patio.",
+    "apply": "Try two timber guest rooms on a short bridge behind the balcony lounge. Keep the opening over dining so the kitchen stays tucked away.",
+    "tag": "Cabin",
+    "planUrl": "https://www.archdaily.com/892352/cabins-in-the-woods-antonio-macia-mateu-plus-woha-arquitectura/5acd6923f197cce617000241-cabins-in-the-woods-antonio-macia-mateu-plus-woha-arquitectura-ground-floor-plan",
+    "ids": [
+      118,
+      134,
+      135
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Vertical Patio House",
+    "architect": "Estudi NAO",
+    "location": "Barcelona, Spain",
+    "url": "https://www.archdaily.com/492816/vertical-patio-house-estudi-nao",
+    "plan": true,
+    "move": "A courtyard and stair split a deep plan into thirds. The upstairs hall widens into a shared library between bedrooms.",
+    "apply": "Bring daylight to the middle of the ICF plan with a stair window over a courtyard. Widen the landing just enough for books and a desk.",
+    "tag": "Section",
+    "planUrl": "https://www.archdaily.com/492816/vertical-patio-house-estudi-nao/5325f651c07a8042fc000203-vertical-patio-house-estudi-nao-ground-floor-plan",
+    "ids": [
+      119,
+      127,
+      131
+    ],
+    "group": "Global"
+  },
+  {
+    "name": "Amagansett Dunes",
+    "architect": "Bates Masi Architects",
+    "location": "Amagansett, NY",
+    "url": "https://www.archdaily.com/781128/amagansett-dunes-bates-masi-architects",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/781128/amagansett-dunes-bates-masi-architects/56a96f30e58ecee7e100011d-amagansett-dunes-bates-masi-architects-ground-floor-plan",
+    "tag": "Edge",
+    "move": "A pair of glazed sides use openings of different sizes to respond to prevailing wind.",
+    "apply": "Try smaller screened openings on the exposed side and a larger opening to a sheltered court. Verify local wind direction before choosing which side.",
+    "ids": [
+      114,
+      121,
+      127
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "Elizabeth II",
+    "architect": "Bates Masi Architects",
+    "location": "Amagansett, NY",
+    "url": "https://www.archdaily.com/780342/elizabeth-ii-bates-masi-architects",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/780342/elizabeth-ii-bates-masi-architects/5696e46fe58ece2261000038-elizabeth-ii-bates-masi-architects-ground-floor-plan",
+    "tag": "Arrival",
+    "move": "Parallel walls rise from a modest street edge toward the taller interior. They also filter sound from town.",
+    "apply": "Test a stone wall along the arrival path, high enough to hide the garage doors from the living room while keeping the entry visible.",
+    "ids": [
+      115,
+      123,
+      131
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "Robins Way",
+    "architect": "Bates Masi Architects",
+    "location": "Amagansett, NY",
+    "url": "https://www.archdaily.com/272230/robins-way-bates-masi-architects",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/272230/robins-way-bates-masi-architects/504e160328ba0d77080000c3-robins-way-bates-masi-architects-plan",
+    "tag": "Cabin",
+    "move": "A woven ceiling between exposed beams gives a renovated frame texture and lets several technical systems share the overhead space.",
+    "apply": "Keep the structural rhythm visible over dining. Test one soft acoustic surface between beams to temper all that glass.",
+    "ids": [
+      114,
+      122,
+      135
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "Wass House",
+    "architect": "Studio MM Architect",
+    "location": "Accord, NY",
+    "url": "https://www.archdaily.com/1037210/wass-house-studio-mm-architect",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/1037210/wass-house-studio-mm-architect/6943ff049d4ebd00013bbb30-wass-house-studio-mm-architect-ground-floor-plan",
+    "tag": "Link",
+    "move": "The formal entrance is a glazed hallway connecting a garage and studio with a new main suite and the existing gabled house.",
+    "apply": "Spend some circulation area on a garden view. Make the front door part of the hall and use that same route for daily garage arrivals.",
+    "ids": [
+      113,
+      126,
+      134
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "Berkshire Pond House",
+    "architect": "David Jay Weiner",
+    "location": "Becket, MA",
+    "url": "https://www.archdaily.com/444955/berkshire-pond-house-david-jay-weiner",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/444955/berkshire-pond-house-david-jay-weiner/5274801de8e44e88a0000782-berkshire-pond-house-david-jay-weiner-plan",
+    "tag": "Section",
+    "move": "A folded enclosure brings a tall central kitchen, common rooms and an outdoor screen porch into one composition.",
+    "apply": "Give the everyday table a tall roof and a view through the short end of the house. Keep the cooking and prep side below a lower ceiling.",
+    "ids": [
+      114,
+      130
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "Hudson Valley House II",
+    "architect": "Thomas Phifer and Partners",
+    "location": "Hudson Valley, NY",
+    "url": "https://www.archdaily.com/989008/hudson-valley-house-ii-thomas-phifer-and-partners",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/989008/hudson-valley-house-ii-thomas-phifer-and-partners/6322312134b7766eeb2dd2c7-hudson-valley-house-ii-thomas-phifer-and-partners-floor-plan",
+    "tag": "Court",
+    "move": "Six separate buildings gather around native planting. Each small pitched volume has its own role.",
+    "apply": "Try the scale of a small cluster while keeping a weather-protected route to the bedroom. Let one courtyard fill the space between buildings.",
+    "ids": [
+      118,
+      129,
+      135
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "Sagaponack Compound House",
+    "architect": "BMA Architects",
+    "location": "Sagaponack, NY",
+    "url": "https://www.archdaily.com/930895/sagaponack-compound-house-blaze-makoid-architecture",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/930895/sagaponack-compound-house-blaze-makoid-architecture/5e025e7d3312fdcacc000149-sagaponack-compound-house-blaze-makoid-architecture-ground-floor-plan",
+    "tag": "Link",
+    "move": "An exceptionally long glazed living and dining spine connects several distinct outbuildings.",
+    "apply": "Shrink the idea to a single table between two wings. The connector can do double duty as a room instead of becoming a long corridor.",
+    "ids": [
+      114,
+      122,
+      130
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "New Canaan Residence",
+    "architect": "Specht Harpman",
+    "location": "New Canaan, CT",
+    "url": "https://www.archdaily.com/356956/new-canaan-residence-specht-harpman",
+    "plan": true,
+    "planUrl": "https://www.archdaily.com/356956/new-canaan-residence-specht-harpman/516397aab3fc4b2ba70002fc-new-canaan-residence-specht-harpman-lower-plan",
+    "tag": "Section",
+    "move": "A low entrance court leads to upper rooms among trees. The stairs sit behind a freestanding fireplace.",
+    "apply": "Give the lower room a heavier hearth and put the brightest lounge upstairs. Use the inside stair to reveal the trees in stages.",
+    "ids": [
+      120,
+      128,
+      136
+    ],
+    "group": "Northeast"
+  },
+  {
+    "name": "Genius Loci",
+    "architect": "Bates Masi Architects",
+    "location": "Montauk, NY",
+    "tag": "Arrival",
+    "url": "https://www.archdaily.com/231481/genius-loci-bates-masi-architects",
+    "plan": false,
+    "group": "Northeast",
+    "move": "A timber-screened bridge connects two buildings over an entry court. A side terrace gives guests an independent route.",
+    "apply": "Give the garden stair a clear path from the drive so friends can head straight upstairs without crossing the primary suite.",
+    "ids": [
+      116,
+      124,
+      132
+    ]
+  }
+]
