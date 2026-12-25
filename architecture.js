@@ -76,7 +76,7 @@ function texture(kind) {
  const map=new T.CanvasTexture(canvas);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
 }
 let maps
-export function build(data,opt,level){
+export function build(data,opt,level,upperRoof=roofStudy){
  const modern=data.outdoor.modern,all=level===-1,cut=!all&&!opt.full, projection=opt.projection??12
  const pond=data.outdoor.pond,wild=data.outdoor.wild
  const yard=-20-projection, ridge=20.55
@@ -445,7 +445,7 @@ export function build(data,opt,level){
   }
   }
   }
-  if(modern)roofStudy({data,opt,b,beam,face,panel,seam,timber,metal,iron,ivory,stone,glass,rib})
+  if(modern)upperRoof({data,opt,group,rail,mesh,bulb,b,beam,face,panel,seam,timber,metal,iron,ivory,stone,glass,rib})
   else{
   // Both roof arms share a single profile. Split at the ridge and at the
   // inside corner so every face stays planar, including the butterfly valley.
@@ -504,6 +504,6 @@ export function build(data,opt,level){
  }
  if(all&&!modern)shadeStructure(data,opt,b,{timber,ivory,stone,iron})
  let out=batch(group)
- if(all&&!opt.solar){let ground=wild?wildGarden(T,data):garden(T,{...site,garage:data.garage||site.garage,open:modern});for(let m of ground.children)m.name='Garden';out.add(ground)}
+ if(all&&!opt.solar&&opt.landscape!==false){let ground=wild?wildGarden(T,data):garden(T,{...site,garage:data.garage||site.garage,open:modern});for(let m of ground.children)m.name='Garden';out.add(ground)}
  return out
 }

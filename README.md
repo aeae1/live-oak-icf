@@ -4,6 +4,14 @@
 
 [![Study 113 showing the sleeping pavilion and open court](previews/roof/113.webp)](https://aeae1.github.io/live-oak-icf/?v=6&idea=113&view=House)
 
+## Roof deck swatches on study 113
+
+[Orbit six rooftop options together](https://aeae1.github.io/live-oak-icf/spa.html) · [View from the yard](https://aeae1.github.io/live-oak-icf/spa.html?view=Yard) · [113F at dusk](https://aeae1.github.io/live-oak-icf/spa.html?id=F&dusk=1)
+
+These independent 3D swatches keep the #113 floor plan and add a compact upper terrace reached by an exterior spiral from the second-floor wrap. A and F sit along the west return, B spans the roof junction, C wraps the dining wing, D has its own frame and E adds a slatted canopy. Each enlarged model offers both a round cedar tub and a square spa. The comparison shares orbit and zoom across all six. Copy link retains the current camera, tub shapes and light. Favorites can be copied as JSON. The main studio's saved design is unchanged.
+
+All sizes are schematic. The platform, flashing and drainage, full tub loads, stair, guard and egress need site-specific design and review. Run `node verify-spa.mjs` to check the modeled geometry.
+
 ## Whole-house studies, 113 through 136
 
 Each design has a main-floor primary suite, an interior stair to the glazed upper lounge and kitchenette, a southwest balcony with an outdoor stair, and a northeast three-car garage facing north. The 24 ground footprints range from 84 to 139 ft wide with the garage. Gross area is 3,692 to 4,373 ft² excluding garage, decks and courts. The upper plans reuse selected Far Pond arrangements, with new full-height gabled alternatives above the glass. Use **House** to see the wings together, **Main** for a furnished cutaway, and **Floor plan** on each card for the measured drawing.

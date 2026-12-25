@@ -5,7 +5,7 @@ import {build} from './architecture.js?v=6'
 
 // Prepare the sky only once per change of tree distance. Reading the narrow
 // edge strips avoids a readback of the entire panorama during startup.
-function woodland(img,trees,compact){
+export function woodland(img,trees,compact){
  const near=trees==='near',far=trees==='far',cols=near?1:far?3:2
  const c=document.createElement('canvas'),w=c.width=near?img.width:compact?1920:3072,h=c.height=w/2
  const g=c.getContext('2d',{willReadFrequently:true})
